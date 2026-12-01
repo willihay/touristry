@@ -1,0 +1,51 @@
+package org.bensam.touristry.entity;
+
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+public class SeatEntity extends Entity {
+
+    public SeatEntity(EntityType<?> entityType, Level level) {
+        super(entityType, level);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+
+        if (this.getPassengers().isEmpty()) {
+            this.discard();
+        }
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+
+    @Override
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
+        return false;
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double d) {
+        return d < 1.0;
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput valueOutput) {}
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput valueInput) {}
+
+    @Override
+    public boolean shouldBeSaved() {
+        //return super.shouldBeSaved();
+        return false;
+    }
+}

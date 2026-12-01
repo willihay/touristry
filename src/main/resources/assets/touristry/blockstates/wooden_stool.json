@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "touristry:block/wooden_stool" },
+    "facing=south": { "model": "touristry:block/wooden_stool", "y": 180 },
+    "facing=west":  { "model": "touristry:block/wooden_stool", "y": 270 },
+    "facing=east":  { "model": "touristry:block/wooden_stool", "y": 90 }
+  }
+}

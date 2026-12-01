@@ -9,6 +9,7 @@ import org.bensam.touristry.client.config.ModClientConfigManager;
 import org.bensam.touristry.client.network.ConfigClientPackets;
 import org.bensam.touristry.client.network.ExperienceClientPackets;
 import org.bensam.touristry.client.render.ExperienceTargetOverlayRenderer;
+import org.bensam.touristry.client.render.entity.SeatRenderer;
 import org.bensam.touristry.client.render.entity.TouristRenderer;
 import org.bensam.touristry.client.screen.*;
 import org.bensam.touristry.config.ConfigBridgeForClient;
@@ -40,6 +41,7 @@ public class TouristryClient implements ClientModInitializer {
 		MenuScreens.register(ModMenus.SIGHTSEEING_EXPERIENCE_MENU.get(), SightseeingExperienceScreen::new);
 
 		// Register renderers.
+		EntityRenderers.register(ModEntities.SEAT.get(), SeatRenderer::new);
 		EntityRenderers.register(ModEntities.TOURIST.get(), TouristRenderer::new);
 		ExperienceTargetOverlayRenderer.initialize();
 	}

@@ -46,6 +46,7 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
 
     private ItemStack defaultCost = ItemStack.EMPTY;
     private LinkedHashMap<ItemStackKey, ItemPrice> menuPrices;
+    private List<ExperienceTarget> seatingTargets;
 
     public DiningExperienceBlockEntity(BlockPos blockPos, BlockState blockState) {
         super(ModBlockEntities.DINING_EXPERIENCE.get(), blockPos, blockState, PAYMENT_SLOT_SIZE);

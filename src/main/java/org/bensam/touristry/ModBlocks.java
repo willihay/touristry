@@ -22,6 +22,9 @@ import java.util.function.Supplier;
 public class ModBlocks {
     private ModBlocks() {}
 
+    private static SeatBlock woodenStool;
+    public static final Supplier<SeatBlock> WOODEN_STOOL = () -> woodenStool;
+
     private static TouristBeaconBlock touristBeacon;
     public static final Supplier<TouristBeaconBlock> TOURIST_BEACON = () -> touristBeacon;
 
@@ -39,6 +42,17 @@ public class ModBlocks {
 
     public static void initialize() {
         // Register mod blocks.
+        woodenStool = register(
+                "wooden_stool",
+                SeatBlock::new,
+                BlockBehaviour.Properties.of()
+                        .ignitedByLava()
+                        .instrument(NoteBlockInstrument.BASS)
+                        .mapColor(MapColor.COLOR_MAGENTA)
+                        .sound(SoundType.WOOD)
+                        .strength(2.0F, 3.0F)
+        );
+
         touristBeacon = register(
                 "tourist_beacon",
                 TouristBeaconBlock::new,
