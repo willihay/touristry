@@ -17,8 +17,8 @@ import org.jspecify.annotations.Nullable;
 public class SeatBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<SeatBlock> CODEC = simpleCodec(SeatBlock::new);
     private static final VoxelShape SHAPE = Shapes.or(
-            Block.column(16.0, 14.0, 16.0),
-            Shapes.rotateHorizontal(Block.box(0.0, 0.0, 0.0, 2.0, 16.0, 2.0))
+            Block.column(16.0, 6.0, 8.0),
+            Shapes.rotateHorizontal(Block.box(0.0, 0.0, 0.0, 2.0, 8.0, 2.0))
                     .values().stream().reduce(Shapes.empty(), Shapes::or)
     );
 
@@ -45,16 +45,12 @@ public class SeatBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected VoxelShape getInteractionShape(BlockState blockState, BlockGetter blockGetter, BlockPos blockPos) {
-        return Shapes.block();
+        return SHAPE;
     }
 
     @Override
     protected VoxelShape getShape(BlockState blockState, BlockGetter blockGetter, BlockPos blockPos, CollisionContext collisionContext) {
-        if (!collisionContext.isHoldingItem(blockState.getBlock().asItem())) {
-            return SHAPE;
-        } else {
-            return Shapes.block();
-        }
+        return SHAPE;
     }
 
     @Override
