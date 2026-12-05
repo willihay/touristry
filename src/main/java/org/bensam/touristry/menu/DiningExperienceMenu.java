@@ -226,7 +226,7 @@ public class DiningExperienceMenu extends AbstractExperienceMenu<DiningExperienc
 
                 case IMPORT_ITEMS_FROM_TARGETS -> {
                     // Update menu price list by searching all target containers and adding items that are not already defined in the list.
-                    int numAdded = diningExperienceBlockEntity.importItemsFromTargets(serverLevel);
+                    int numAdded = diningExperienceBlockEntity.importItemsFromPantry(serverLevel);
                     this.syncItemPrices(serverPlayer, diningExperienceBlockEntity);
                     this.clearItemPriceSlots();
                     serverPlayer.displayClientMessage(

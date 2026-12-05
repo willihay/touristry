@@ -45,6 +45,7 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
     public static final int DATA_OPEN_FOR_BUSINESS = 1;
     public static final int DATA_SYNC_GENERATION = 2;
     public static final int DATA_COUNT = 3;
+    private static final int[] DEFAULT_TARGET_OVERLAY_COLORS = { 0xFFFFFFFF, 0xFF0F77FF };
     private static final int MIN_WAIT_AFTER_ARRIVAL_TICKS = 40;
     private static final int MAX_WAIT_AFTER_ARRIVAL_TICKS = 80;
 
@@ -331,32 +332,47 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
 
     @Override
     public List<TargetOverlayView> getTargetOverlayViews(ServerLevel serverLevel) {
+        this.pruneInvalidTargets(serverLevel);
+        return this.getTargetOverlayViews(serverLevel, this.targets, DEFAULT_TARGET_OVERLAY_COLORS[0], DEFAULT_TARGET_OVERLAY_COLORS[1]);
+    }
+
+    protected List<TargetOverlayView> getTargetOverlayViews(
+            ServerLevel serverLevel,
+            List<ExperienceTarget> targetList,
+            int targetColor,
+            int targetAltColor
+    ) {
         if (serverLevel != serverLevel.getServer().overworld()) {
             return Collections.emptyList();
         }
 
-        this.pruneInvalidTargets(serverLevel);
         List<TargetOverlayView> targetOverlays = new ArrayList<>();
-        IntStream.range(0, this.targets.size())
+        IntStream.range(0, targetList.size())
                 .forEach(i -> {
-                    ExperienceTarget target = this.targets.get(i);
+                    ExperienceTarget target = targetList.get(i);
                     targetOverlays.add(new TargetOverlayView(
                             target.pos(),
                             getBlockPosInFront(target.pos(), target.approachFrom()),
                             target.entityUUID(),
-                            i + 1));
+                            i + 1,
+                            targetColor,
+                            targetAltColor));
                 });
         return targetOverlays;
     }
 
     public List<TargetView> getTargetViews(ServerLevel serverLevel) {
+        return this.getTargetViews(serverLevel, this.targets, DEFAULT_TARGET_OVERLAY_COLORS[0]);
+    }
+
+    protected List<TargetView> getTargetViews(ServerLevel serverLevel, List<ExperienceTarget> targetList, int targetColor) {
         if (serverLevel != serverLevel.getServer().overworld()) {
             return Collections.emptyList();
         }
 
         this.pruneInvalidTargets(serverLevel);
         List<TargetView> targetView = new ArrayList<>();
-        for (ExperienceTarget target : this.targets) {
+        for (ExperienceTarget target : targetList) {
             // Get ItemStack representation of target for rendering in target list.
             ItemStack targetItemStack = target.getItemStack(serverLevel);
             if (targetItemStack == ItemStack.EMPTY) {
@@ -379,7 +395,8 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
                     targetItemStack,
                     isWideChest,
                     target.hasReservation(),
-                    target.getDisplayName(serverLevel).getString())
+                    target.getDisplayName(serverLevel).getString(),
+                    targetColor)
             );
         }
         return targetView;
@@ -425,9 +442,13 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
 
     @Override
     public boolean hasTarget(ServerLevel serverLevel, BlockPos blockPos) {
-        this.normalizeChestTargetPositions(serverLevel);
+        return this.hasTarget(serverLevel, blockPos, this.targets);
+    }
+
+    protected boolean hasTarget(ServerLevel serverLevel, BlockPos blockPos, List<ExperienceTarget> targetList) {
+        this.normalizeChestTargetPositions(serverLevel, targetList);
         BlockPos canonicalBlockPos = getCanonicalChestTargetPos(serverLevel, blockPos);
-        return this.targets.stream().anyMatch(target -> target.pos().equals(canonicalBlockPos));
+        return targetList.stream().anyMatch(target -> target.pos().equals(canonicalBlockPos));
     }
 
     public void incrementSyncGeneration() {
@@ -466,12 +487,12 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
         return true;
     }
 
-    private void normalizeChestTargetPositions(ServerLevel serverLevel) {
-        List<ExperienceTarget> normalizedTargets = new ArrayList<>(this.targets.size());
+    protected void normalizeChestTargetPositions(ServerLevel serverLevel, List<ExperienceTarget> targetList) {
+        List<ExperienceTarget> normalizedTargets = new ArrayList<>(targetList.size());
         Set<BlockPos> blockTargetPositions = new HashSet<>();
         boolean changed = false;
 
-        for (ExperienceTarget target : this.targets) {
+        for (ExperienceTarget target : targetList) {
             if (!target.isBlock()) {
                 // Leave entity targets unchanged.
                 normalizedTargets.add(target);
@@ -506,7 +527,7 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
         }
 
         if (changed) {
-            this.targets = normalizedTargets;
+            targetList = normalizedTargets;
             this.setChanged();
         }
     }
@@ -541,16 +562,20 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
 
     protected void pruneInvalidTargets() {
         if (this.level instanceof ServerLevel serverLevel) {
-            if (serverLevel != serverLevel.getServer().overworld()) {
-                return;
-            }
             this.pruneInvalidTargets(serverLevel);
         }
     }
 
     protected void pruneInvalidTargets(ServerLevel serverLevel) {
-        this.normalizeChestTargetPositions(serverLevel);
-        boolean changed = this.targets.removeIf(target ->
+        this.pruneInvalidTargets(serverLevel, this.targets);
+    }
+
+    protected void pruneInvalidTargets(ServerLevel serverLevel, List<ExperienceTarget> targetList) {
+        if (serverLevel != serverLevel.getServer().overworld()) {
+            return;
+        }
+        this.normalizeChestTargetPositions(serverLevel, targetList);
+        boolean changed = targetList.removeIf(target ->
                 serverLevel.isLoaded(target.pos()) && !isTargetValid(serverLevel, target));
         if (changed) {
             this.setChanged();
@@ -581,9 +606,13 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
     }
 
     public void removeItemStackFromTargetContainers(ServerLevel serverLevel, ItemStack itemStack) {
+        this.removeItemStackFromTargetContainers(serverLevel, itemStack, this.targets);
+    }
+
+    protected void removeItemStackFromTargetContainers(ServerLevel serverLevel, ItemStack itemStack, List<ExperienceTarget> targetList) {
         int count = itemStack.getCount();
 
-        for (ExperienceTarget target : this.targets) {
+        for (ExperienceTarget target : targetList) {
             Container container = getTargetContainer(serverLevel, target.pos());
             if (container != null) {
                 if (container.iterator() instanceof Container.ContainerIterator it) {
@@ -622,9 +651,13 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
 
     @Override
     public boolean removeTarget(ServerLevel serverLevel, BlockPos pos) {
-        this.normalizeChestTargetPositions(serverLevel);
+        return this.removeTarget(serverLevel, pos, this.targets);
+    }
+
+    protected boolean removeTarget(ServerLevel serverLevel, BlockPos pos, List<ExperienceTarget> targetList) {
+        this.normalizeChestTargetPositions(serverLevel, targetList);
         BlockPos canonicalBlockPos = getCanonicalChestTargetPos(serverLevel, pos);
-        boolean removed = this.targets.removeIf(target -> target.pos().equals(canonicalBlockPos));
+        boolean removed = targetList.removeIf(target -> target.pos().equals(canonicalBlockPos));
         if (removed) {
             this.setChanged();
         }
@@ -697,16 +730,20 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
     }
 
     public boolean setTargetCustomName(int targetIndex, String name) {
-        if (targetIndex < 0 || targetIndex >= this.targets.size()) {
+        return this.setTargetCustomName(targetIndex, name, this.targets);
+    }
+
+    protected boolean setTargetCustomName(int targetIndex, String name, List<ExperienceTarget> targetList) {
+        if (targetIndex < 0 || targetIndex >= targetList.size()) {
             return false; // invalid target index
         }
 
-        ExperienceTarget target = this.targets.get(targetIndex);
+        ExperienceTarget target = targetList.get(targetIndex);
         if (target.customName().equals(name)) {
             return false; // no change
         }
 
-        this.targets.set(targetIndex, target.withCustomName(name));
+        targetList.set(targetIndex, target.withCustomName(name));
         this.setChanged();
         return true;
     }

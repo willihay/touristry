@@ -21,7 +21,8 @@
                 "touristry:tourist_experience_status",
                 "touristry:tourist_experience_targets",
                 "touristry:tourist_experience_item_default_cost",
-                "touristry:tourist_experience_item_prices"
+                "touristry:tourist_experience_item_prices",
+                "touristry:tourist_experience_pantry_targets"
               ]
             },
             {

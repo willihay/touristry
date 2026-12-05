@@ -18,7 +18,8 @@ public record TargetView(
         ItemStack itemStack,
         boolean isWideChest,
         boolean hasReservation,
-        String displayName
+        String displayName,
+        int targetColor
 ) {
     public static final StreamCodec<RegistryFriendlyByteBuf, TargetView> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, TargetView::pos,
@@ -28,7 +29,8 @@ public record TargetView(
             ByteBufCodecs.BOOL, TargetView::isWideChest,
             ByteBufCodecs.BOOL, TargetView::hasReservation,
             ByteBufCodecs.STRING_UTF8, TargetView::displayName,
-            (pos, alternatePos, entityUUID, itemStack, isWideChest, hasReservation, displayName) ->
-                    new TargetView(pos, alternatePos, entityUUID.orElse(null), itemStack, isWideChest, hasReservation, displayName)
+            ByteBufCodecs.VAR_INT, TargetView::targetColor,
+            (pos, alternatePos, entityUUID, itemStack, isWideChest, hasReservation, displayName, targetColor) ->
+                    new TargetView(pos, alternatePos, entityUUID.orElse(null), itemStack, isWideChest, hasReservation, displayName, targetColor)
     );
 }

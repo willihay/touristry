@@ -30,7 +30,6 @@ public final class ExperienceTargetOverlayRenderer {
     private static final float TEXT_SCALE = 0.025F;
     private static final double VERTICAL_OFFSET = 0.9D;
     private static final double MAX_RENDER_DISTANCE = 48.0D;
-    private static final int[] TEXT_COLORS = { 0xFFFFFFFF, 0xFF0F77FF };
     private static final int BACKGROUND_COLOR = 0x40000000;
     private static final int FULL_BRIGHT_LIGHT = 0xF000F0;
     private static final Map<UUID, List<TargetOverlayView>> targetsByExperience = new HashMap<>();
@@ -66,7 +65,7 @@ public final class ExperienceTargetOverlayRenderer {
                                 cameraRotation,
                                 labelPosition,
                                 Integer.toString(i + 1),
-                                TEXT_COLORS[0]);
+                                target.targetColor());
                     }
                 }
                 return;
@@ -75,7 +74,6 @@ public final class ExperienceTargetOverlayRenderer {
             // If no experience block UI is open, draw targets for the player if they are holding an experience block's target key.
             boolean isFirstUUID = true;
             for (UUID experienceUUID : getHeldKeyUUIDs(minecraft.player.getMainHandItem(), minecraft.player.getOffhandItem())) {
-                int textColor = isFirstUUID ? TEXT_COLORS[0] : TEXT_COLORS[1];
                 for (TargetOverlayView target : targetsByExperience.getOrDefault(experienceUUID, List.of())) {
                     Vec3 labelPosition = getLabelPosition(minecraft, target);
                     if (minecraft.player.distanceToSqr(labelPosition) <= MAX_RENDER_DISTANCE * MAX_RENDER_DISTANCE) {
@@ -86,7 +84,7 @@ public final class ExperienceTargetOverlayRenderer {
                                 cameraRotation,
                                 labelPosition,
                                 Integer.toString(target.targetNumber()),
-                                textColor);
+                                isFirstUUID ? target.targetColor() : target.targetAltColor());
                     }
                 }
                 isFirstUUID = false;

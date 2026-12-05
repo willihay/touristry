@@ -20,14 +20,12 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.bensam.touristry.ModBlockEntities;
 import org.bensam.touristry.ModComponents;
 import org.bensam.touristry.block.AbstractExperienceBlock;
+import org.bensam.touristry.block.SeatBlock;
 import org.bensam.touristry.entity.TouristEntity;
 import org.bensam.touristry.entity.TouristItemInterest;
 import org.bensam.touristry.entity.goal.DiningExperienceGoal;
 import org.bensam.touristry.menu.DiningExperienceMenu;
-import org.bensam.touristry.tourism.experience.ExperienceTarget;
-import org.bensam.touristry.tourism.experience.ExperienceVisit;
-import org.bensam.touristry.tourism.experience.ItemPrice;
-import org.bensam.touristry.tourism.experience.TouristExperience;
+import org.bensam.touristry.tourism.experience.*;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -43,19 +41,32 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
     public static final int MAX_WAIT_AFTER_ARRIVAL_TICKS = 0;
     public static final int TICKS_AT_BLOCK_WHEN_PAYING = 60;
     public static final int PAYMENT_SLOT_SIZE = 9;
+    private static final int[] PANTRY_TARGET_OVERLAY_COLORS = { 0xFF606060, 0xFF91C0FF };
 
     private ItemStack defaultCost = ItemStack.EMPTY;
     private LinkedHashMap<ItemStackKey, ItemPrice> menuPrices;
-    private List<ExperienceTarget> seatingTargets;
+    private List<ExperienceTarget> pantryTargets;
 
     public DiningExperienceBlockEntity(BlockPos blockPos, BlockState blockState) {
         super(ModBlockEntities.DINING_EXPERIENCE.get(), blockPos, blockState, PAYMENT_SLOT_SIZE);
 
         this.menuPrices = new LinkedHashMap<>();
+        this.pantryTargets = new ArrayList<>();
 
         if (this.defaultCost.isEmpty()) {
             this.defaultCost = new ItemStack(Items.EMERALD);
         }
+    }
+
+    @Override
+    protected boolean addTarget(ServerLevel serverLevel, ExperienceTarget target) {
+        if (this.isPantryBlock(serverLevel, target.pos())) {
+            this.pantryTargets.add(target);
+            this.setChanged();
+            return true;
+        }
+
+        return super.addTarget(serverLevel, target);
     }
 
     @Override
@@ -99,6 +110,16 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
             return blockState.getValue(AbstractExperienceBlock.FACING).getOpposite();
         }
         return Direction.NORTH;
+    }
+
+    public List<ItemStack> getContentsOfAllPantryContainers(ServerLevel serverLevel, @Nullable TouristItemInterest matchingInterest) {
+        List<ItemStack> contents = new ArrayList<>();
+
+        for (ExperienceTarget target : this.pantryTargets) {
+            getTargetContainerContents(serverLevel, contents, target.pos(), matchingInterest);
+        }
+
+        return contents;
     }
 
     public ItemStack getDefaultCost() {
@@ -149,6 +170,10 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
                 .toList();
     }
 
+    public List<TargetView> getPantryTargetViews(ServerLevel serverLevel) {
+        return this.getTargetViews(serverLevel, this.pantryTargets, PANTRY_TARGET_OVERLAY_COLORS[0]);
+    }
+
     @Override
     public int getPaymentSlotSize() {
         return PAYMENT_SLOT_SIZE;
@@ -162,6 +187,21 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
     @Override
     public int getTargetMaxApproachDistance() {
         return MAX_TARGET_APPROACH_DISTANCE;
+    }
+
+    @Override
+    public List<TargetOverlayView> getTargetOverlayViews(ServerLevel serverLevel) {
+        // Get seating target overlays.
+        List<TargetOverlayView> overlayViews = super.getTargetOverlayViews(serverLevel);
+
+        // Add pantry target overlays to seating target overlays.
+        overlayViews.addAll(this.getTargetOverlayViews(
+                serverLevel,
+                this.pantryTargets,
+                PANTRY_TARGET_OVERLAY_COLORS[0],
+                PANTRY_TARGET_OVERLAY_COLORS[1]));
+
+        return overlayViews;
     }
 
     @Override
@@ -181,12 +221,20 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
         ));
     }
 
-    public int importItemsFromTargets(ServerLevel serverLevel) {
+    @Override
+    public boolean hasTarget(ServerLevel serverLevel, BlockPos blockPos) {
+        if (this.isPantryBlock(serverLevel, blockPos)) {
+            return this.hasTarget(serverLevel, blockPos, this.pantryTargets);
+        }
+        return super.hasTarget(serverLevel, blockPos);
+    }
+
+    public int importItemsFromPantry(ServerLevel serverLevel) {
         int numAdded = 0;
 
         this.pruneInvalidTargets(serverLevel);
 
-        for (ExperienceTarget target : this.targets) {
+        for (ExperienceTarget target : this.pantryTargets) {
             if (target.isBlock()) {
                 Container container = AbstractExperienceBlockEntity.getTargetContainer(serverLevel, target.pos());
                 if (container != null) {
@@ -216,6 +264,16 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
         return numAdded;
     }
 
+    protected boolean isPantryBlock(ServerLevel serverLevel, BlockPos pos) {
+        BlockEntity blockEntity = serverLevel.getBlockEntity(pos);
+        return blockEntity instanceof Container && !(blockEntity instanceof TouristExperience);
+    }
+
+    protected boolean isSeatingBlock(ServerLevel serverLevel, BlockPos pos) {
+        BlockState blockState = serverLevel.getBlockState(pos);
+        return blockState.getBlock() instanceof SeatBlock;
+    }
+
     @Override
     protected boolean isTargetValid(ServerLevel serverLevel, ExperienceTarget target) {
         // Check entity targets.
@@ -224,9 +282,13 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
             return false;
         }
 
-        // Check if block still exists and is valid as a food pantry.
-        BlockEntity blockEntity = serverLevel.getBlockEntity(target.pos());
-        return blockEntity instanceof Container && !(blockEntity instanceof TouristExperience);
+        // Check if block is valid as a seat.
+        if (this.isSeatingBlock(serverLevel, target.pos())) {
+            return true;
+        }
+
+        // Check if block is valid as a food pantry.
+        return this.isPantryBlock(serverLevel, target.pos());
     }
 
     public @Nullable ItemPrice lookupItemPriceFor(ItemStack itemStack) {
@@ -251,12 +313,10 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
         return visit.withTargets(updatedTargets);
     }
 
-    public boolean removeMenuPrice(@NonNull ItemPrice menuPrice) {
-        boolean removed = this.menuPrices.remove(new ItemStackKey(menuPrice.itemForSale())) != null;
-        if (removed) {
-            this.setChanged();
-        }
-        return removed;
+    @Override
+    protected void pruneInvalidTargets(ServerLevel serverLevel) {
+        this.pruneInvalidTargets(serverLevel, this.pantryTargets);
+        super.pruneInvalidTargets(serverLevel);
     }
 
     public void removeAllMenuPrices() {
@@ -290,6 +350,52 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
         }
     }
 
+    public boolean removeMenuPrice(@NonNull ItemPrice menuPrice) {
+        boolean removed = this.menuPrices.remove(new ItemStackKey(menuPrice.itemForSale())) != null;
+        if (removed) {
+            this.setChanged();
+        }
+        return removed;
+    }
+
+    @Override
+    public void removeItemStackFromTargetContainers(ServerLevel serverLevel, ItemStack itemStack) {
+        this.removeItemStackFromTargetContainers(serverLevel, itemStack, this.pantryTargets);
+    }
+
+    public void removePantryTarget(int index) {
+        if (index < 0 || index >= this.pantryTargets.size()) {
+            return;
+        }
+
+        this.pantryTargets.remove(index);
+        this.setChanged();
+    }
+
+    public void removePantryTargetCustomName(int targetIndex) {
+        if (targetIndex < 0 || targetIndex >= this.pantryTargets.size()) {
+            return; // invalid target index
+        }
+
+        ExperienceTarget target = this.pantryTargets.get(targetIndex);
+        if (!target.customName().isEmpty()) {
+            this.setTargetCustomName(targetIndex, "", this.pantryTargets);
+        }
+    }
+
+    @Override
+    public boolean removeTarget(ServerLevel serverLevel, BlockPos pos) {
+        if (this.isPantryBlock(serverLevel, pos)) {
+            return this.removeTarget(serverLevel, pos, this.pantryTargets);
+        }
+        return super.removeTarget(serverLevel, pos);
+    }
+
+    public void removeAllPantryTargets() {
+        this.pantryTargets.clear();
+        this.setChanged();
+    }
+
     public void resetDefaultCost() {
         this.defaultCost = new ItemStack(Items.EMERALD);
         this.setChanged();
@@ -312,6 +418,7 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
 
         this.defaultCost = valueInput.read("DefaultCost", ItemStack.OPTIONAL_CODEC).orElse(this.defaultCost);
         this.menuPrices = valueInput.read("MenuPrices", ItemPrice.MAP_CODEC).orElse(new LinkedHashMap<>());
+        this.pantryTargets = new ArrayList<>(valueInput.read("PantryTargets", ExperienceTarget.CODEC.listOf()).orElse(List.of()));
     }
 
     @Override
@@ -320,6 +427,7 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
 
         valueOutput.store("DefaultCost", ItemStack.OPTIONAL_CODEC, this.defaultCost);
         valueOutput.store("MenuPrices", ItemPrice.MAP_CODEC, this.menuPrices);
+        valueOutput.store("PantryTargets", ExperienceTarget.CODEC.listOf(), this.pantryTargets);
     }
 
     @Override
@@ -329,6 +437,11 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
         // Restore additional components when BlockItem is placed as a Block/Block Entity.
         this.defaultCost = dataComponentGetter.getOrDefault(ModComponents.TOURIST_EXPERIENCE_ITEM_DEFAULT_COST, this.defaultCost);
         this.menuPrices = dataComponentGetter.getOrDefault(ModComponents.TOURIST_EXPERIENCE_ITEM_PRICES, new LinkedHashMap<>());
+        this.pantryTargets = new ArrayList<>(dataComponentGetter.getOrDefault(ModComponents.TOURIST_EXPERIENCE_PANTRY_TARGETS, List.of()));
+
+        if (this.level instanceof ServerLevel serverLevel) {
+            this.pruneInvalidTargets(serverLevel, this.pantryTargets);
+        }
     }
 
     @Override
@@ -341,6 +454,10 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
         if (!this.menuPrices.isEmpty()) {
             builder.set(ModComponents.TOURIST_EXPERIENCE_ITEM_PRICES, this.menuPrices);
         }
+
+        if (!this.pantryTargets.isEmpty()) {
+            builder.set(ModComponents.TOURIST_EXPERIENCE_PANTRY_TARGETS, List.copyOf(this.pantryTargets));
+        }
     }
 
     @Override
@@ -350,6 +467,7 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
         // Remove raw tag entries for data that is carried by custom components in the block item form.
         valueOutput.discard("DefaultCost");
         valueOutput.discard("MenuPrices");
+        valueOutput.discard("PantryTargets");
     }
     //endregion
 }

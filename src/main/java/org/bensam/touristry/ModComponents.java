@@ -101,6 +101,15 @@ public final class ModComponents {
                     .build()
     );
 
+    public static final DataComponentType<List<ExperienceTarget>> TOURIST_EXPERIENCE_PANTRY_TARGETS = Registry.register(
+            BuiltInRegistries.DATA_COMPONENT_TYPE,
+            Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "tourist_experience_pantry_targets"),
+            DataComponentType.<List<ExperienceTarget>>builder()
+                    .persistent(ExperienceTarget.CODEC.listOf())
+                    .networkSynchronized(ExperienceTarget.STREAM_CODEC.apply(ByteBufCodecs.list()))
+                    .build()
+    );
+
     public static final DataComponentType<ItemStack> TOURIST_EXPERIENCE_ITEM_DEFAULT_COST = Registry.register(
             BuiltInRegistries.DATA_COMPONENT_TYPE,
             Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "tourist_experience_item_default_cost"),

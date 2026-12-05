@@ -134,7 +134,7 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
         boolean hasReacted = false;
 
         // Gather all food items in all pantry containers.
-        List<ItemStack> itemsInPantry = diningExperienceBlockEntity.getContentsOfAllTargetContainers(serverLevel, TouristItemInterest.FOOD);
+        List<ItemStack> itemsInPantry = diningExperienceBlockEntity.getContentsOfAllPantryContainers(serverLevel, TouristItemInterest.FOOD);
         if (itemsInPantry.isEmpty()) {
             return;
         }
