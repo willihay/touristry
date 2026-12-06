@@ -295,6 +295,10 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
         return this.menuPrices.get(new ItemStackKey(itemStack));
     }
 
+    public boolean movePantryTarget(int fromIndex, int toIndex) {
+        return this.moveTarget(fromIndex, toIndex, this.pantryTargets);
+    }
+
     @Override
     public ExperienceVisit prepareToLeaveEarly(@NonNull ExperienceVisit visit) {
         if (visit.remainingTargets().isEmpty()) {
@@ -404,6 +408,10 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
     public void setDefaultCost(ItemStack itemStack) {
         this.defaultCost = itemStack.copy();
         this.setChanged();
+    }
+
+    public boolean setPantryTargetCustomName(int targetIndex, String name) {
+        return this.setTargetCustomName(targetIndex, name, this.pantryTargets);
     }
 
     public void updateMenuPrice(@NonNull ItemPrice menuPrice) {

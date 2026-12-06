@@ -27,6 +27,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.List;
 
 public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
     private static final Component TAB_TITLE = Component.translatable("screen.touristry.tourist_block.tab.targets");
@@ -126,16 +127,83 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
         this.showVisitOrderToggle = showVisitOrderToggle;
     }
 
+    // Hooks
+    protected boolean getSyncedOrderedTargets(AbstractExperienceMenu<?> menu) {
+        return menu.getSyncedOrderedTargets();
+    }
+
+    protected List<TargetView> getSyncedTargets(AbstractExperienceMenu<?> menu) {
+        return menu.getSyncedTargets();
+    }
+
+    protected void moveTarget(AbstractExperienceMenu<?> menu, int fromIndex, int toIndex) {
+        ClientPlayNetworking.send(new ExperienceScreenActionC2SPayload(
+                menu.getContainerId(),
+                ExperienceScreenAction.MOVE_TARGET,
+                fromIndex,
+                toIndex
+        ));
+    }
+
+    protected void removeTarget(AbstractExperienceMenu<?> menu, int selectedTarget) {
+        ClientPlayNetworking.send(new ExperienceScreenActionC2SPayload(
+                menu.getContainerId(),
+                ExperienceScreenAction.REMOVE_TARGET,
+                selectedTarget,
+                -1
+        ));
+    }
+
+    protected void removeAllTargets(AbstractExperienceMenu<?> menu) {
+        ClientPlayNetworking.send(new ExperienceScreenActionC2SPayload(
+                menu.getContainerId(),
+                ExperienceScreenAction.REMOVE_ALL_TARGETS
+        ));
+    }
+
+    protected void resetTargetName(AbstractExperienceMenu<?> menu, int selectedTarget) {
+        ClientPlayNetworking.send(new ExperienceScreenActionC2SPayload(
+                menu.getContainerId(),
+                ExperienceScreenAction.REMOVE_CUSTOM_TARGET_NAME,
+                selectedTarget,
+                -1
+        ));
+    }
+
+    protected void setOrderedTargets(AbstractExperienceMenu<?> menu, boolean isOrdered) {
+        ClientPlayNetworking.send(new ExperienceScreenActionC2SPayload(
+                menu.getContainerId(),
+                ExperienceScreenAction.SET_ORDERED_TARGETS,
+                isOrdered ? 1 : 0,
+                -1
+        ));
+    }
+
+    protected void setSyncedTargetsListener(AbstractExperienceMenu<?> menu, Runnable listener) {
+        menu.setSyncedTargetsListener(listener);
+    }
+
+    protected void setTargetName(AbstractExperienceMenu<?> menu, int selectedTarget, String newName) {
+        ClientPlayNetworking.send(new ExperienceTargetRenameC2SPayload(
+                menu.getContainerId(),
+                AbstractExperienceMenu.DEFAULT_TARGET_ID,
+                selectedTarget,
+                newName
+        ));
+    }
+
+    protected void syncTargets(AbstractExperienceMenu<?> menu) {
+        ClientPlayNetworking.send(new ExperienceScreenActionC2SPayload(
+                menu.getContainerId(),
+                ExperienceScreenAction.REQUEST_TARGETS
+        ));
+    }
+
     // Screen setup handlers
     @Override
     public void init(AbstractTabbedExperienceScreen<?, ?> screen, AbstractExperienceMenu<?> menu) {
         // Request sync-to-client of all experience targets.
-        ClientPlayNetworking.send(new ExperienceScreenActionC2SPayload(
-                menu.getContainerId(),
-                ExperienceScreenAction.REQUEST_TARGETS,
-                -1,
-                -1
-        ));
+        this.syncTargets(menu);
 
         if (this.enableTargetNaming) {
             this.targetName = new EditBox(
@@ -153,11 +221,11 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
             this.targetName.setMaxLength(TARGET_NAME_MAX_LENGTH);
             this.targetName.setValue("");
 
-            menu.setTargetsSyncedListener(() -> {
+            this.setSyncedTargetsListener(menu, () -> {
                 int selectedTarget = this.scrollBox.getSelectedTargetIndex();
-                if (this.scrollBox.isValidContentRowSelected(menu.getSyncedTargets().size())) {
+                if (this.scrollBox.isValidContentRowSelected(this.getSyncedTargets(menu).size())) {
                     this.targetName.setEditable(true);
-                    this.targetName.setValue(menu.getSyncedTargets().get(selectedTarget).displayName());
+                    this.targetName.setValue(this.getSyncedTargets(menu).get(selectedTarget).displayName());
                     this.targetName.moveCursorToStart(false);
                 } else {
                     this.targetName.setEditable(false);
@@ -181,10 +249,10 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
         for (int m = 0; m < SCROLLBOX_ROWS; m++) {
             this.scrollBox.setTargetButton(m, screen.addScreenWidget(new ExperienceScrollBoxButton(m, buttonX, buttonY, button -> {
                 if (button instanceof ExperienceScrollBoxButton selectedButton) {
-                    this.scrollBox.selectScrollBoxRow(selectedButton.getIndex(), menu.getSyncedTargets().size());
+                    this.scrollBox.selectScrollBoxRow(selectedButton.getIndex(), this.getSyncedTargets(menu).size());
                     if (this.enableTargetNaming && this.scrollBox.isAnyContentRowSelected()) {
                         this.targetName.setEditable(true);
-                        this.targetName.setValue(menu.getSyncedTargets().get(this.scrollBox.getSelectedTargetIndex()).displayName());
+                        this.targetName.setValue(this.getSyncedTargets(menu).get(this.scrollBox.getSelectedTargetIndex()).displayName());
                         this.targetName.moveCursorToStart(false);
                     }
                 }
@@ -193,7 +261,7 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
         }
 
         // Set the focus if there already is one.
-        this.scrollBox.updateRowFocusForSelectedContent(menu.getSyncedTargets().size());
+        this.scrollBox.updateRowFocusForSelectedContent(this.getSyncedTargets(menu).size());
 
         // Add target name edit box and supporting buttons.
         if (this.enableTargetNaming) {
@@ -209,18 +277,14 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
                     9, 9,
                     new WidgetSprites(ACCEPT_SPRITE, ACCEPT_HIGHLIGHTED_SPRITE),
                     button -> {
-                        if (!this.scrollBox.isValidContentRowSelected(menu.getSyncedTargets().size())) {
+                        if (!this.scrollBox.isValidContentRowSelected(this.getSyncedTargets(menu).size())) {
                             // Selected target index is invalid.
                             return;
                         }
                         int selectedTarget = this.scrollBox.getSelectedTargetIndex();
-                        String currentSyncedName = menu.getSyncedTargets().get(selectedTarget).displayName();
+                        String currentSyncedName = this.getSyncedTargets(menu).get(selectedTarget).displayName();
                         if (!currentSyncedName.equals(this.targetName.getValue())) {
-                            ClientPlayNetworking.send(new ExperienceTargetRenameC2SPayload(
-                                    menu.getContainerId(),
-                                    selectedTarget,
-                                    this.targetName.getValue()
-                            ));
+                            this.setTargetName(menu, selectedTarget, this.targetName.getValue());
                         }
                         this.targetName.moveCursorToStart(false);
                         this.targetName.setFocused(false);
@@ -236,12 +300,12 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
                     9, 9,
                     new WidgetSprites(CANCEL_SPRITE, CANCEL_HIGHLIGHTED_SPRITE),
                     button -> {
-                        if (!this.scrollBox.isValidContentRowSelected(menu.getSyncedTargets().size())) {
+                        if (!this.scrollBox.isValidContentRowSelected(this.getSyncedTargets(menu).size())) {
                             // Selected target index is invalid.
                             return;
                         }
                         int selectedTarget = this.scrollBox.getSelectedTargetIndex();
-                        String currentSyncedName = menu.getSyncedTargets().get(selectedTarget).displayName();
+                        String currentSyncedName = this.getSyncedTargets(menu).get(selectedTarget).displayName();
                         this.targetName.setValue(currentSyncedName);
                         this.targetName.moveCursorToStart(false);
                         this.targetName.setFocused(false);
@@ -257,17 +321,12 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
                     8, 8,
                     new WidgetSprites(TRASH_SPRITE, TRASH_HIGHLIGHTED_SPRITE),
                     button -> {
-                        if (!this.scrollBox.isValidContentRowSelected(menu.getSyncedTargets().size())) {
+                        if (!this.scrollBox.isValidContentRowSelected(this.getSyncedTargets(menu).size())) {
                             // Selected target index is invalid.
                             return;
                         }
                         int selectedTarget = this.scrollBox.getSelectedTargetIndex();
-                        ClientPlayNetworking.send(new ExperienceScreenActionC2SPayload(
-                                menu.getContainerId(),
-                                ExperienceScreenAction.REMOVE_CUSTOM_TARGET_NAME,
-                                selectedTarget,
-                                -1
-                        ));
+                        this.resetTargetName(menu, selectedTarget);
                         this.targetName.moveCursorToStart(false);
                         this.targetName.setFocused(false);
                     },
@@ -288,17 +347,12 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
                 new WidgetSprites(MOVE_UP_SPRITE, MOVE_UP_HIGHLIGHTED_SPRITE),
                 button -> {
                     int selectedTarget = this.scrollBox.getSelectedTargetIndex();
-                    if (selectedTarget == 0 || !this.scrollBox.isValidContentRowSelected(menu.getSyncedTargets().size())) {
+                    if (selectedTarget == 0 || !this.scrollBox.isValidContentRowSelected(this.getSyncedTargets(menu).size())) {
                         // Selected target index is invalid or is already at the top of the list.
                         return;
                     }
-                    ClientPlayNetworking.send(new ExperienceScreenActionC2SPayload(
-                            menu.getContainerId(),
-                            ExperienceScreenAction.MOVE_TARGET,
-                            selectedTarget,
-                            selectedTarget - 1
-                    ));
-                    this.scrollBox.selectContentRow(selectedTarget - 1, menu.getSyncedTargets().size());
+                    this.moveTarget(menu, selectedTarget, selectedTarget - 1);
+                    this.scrollBox.selectContentRow(selectedTarget - 1, this.getSyncedTargets(menu).size());
                 },
                 TARGET_MOVE_UP_TOOLTIP
         ));
@@ -315,17 +369,12 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
                 new WidgetSprites(MOVE_DOWN_SPRITE, MOVE_DOWN_HIGHLIGHTED_SPRITE),
                 button -> {
                     int selectedTarget = this.scrollBox.getSelectedTargetIndex();
-                    if (selectedTarget < 0 || selectedTarget >= (menu.getSyncedTargets().size() - 1)) {
+                    if (selectedTarget < 0 || selectedTarget >= (this.getSyncedTargets(menu).size() - 1)) {
                         // Selected target index is invalid or is already at the bottom of the list.
                         return;
                     }
-                    ClientPlayNetworking.send(new ExperienceScreenActionC2SPayload(
-                            menu.getContainerId(),
-                            ExperienceScreenAction.MOVE_TARGET,
-                            selectedTarget,
-                            selectedTarget + 1
-                    ));
-                    this.scrollBox.selectContentRow(selectedTarget + 1, menu.getSyncedTargets().size());
+                    this.moveTarget(menu, selectedTarget, selectedTarget + 1);
+                    this.scrollBox.selectContentRow(selectedTarget + 1, this.getSyncedTargets(menu).size());
                 },
                 TARGET_MOVE_DOWN_TOOLTIP
         ));
@@ -342,16 +391,11 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
                     if (!this.scrollBox.isAnyContentRowSelected()) {
                         return;
                     }
-                    ClientPlayNetworking.send(new ExperienceScreenActionC2SPayload(
-                            menu.getContainerId(),
-                            ExperienceScreenAction.REMOVE_TARGET,
-                            this.scrollBox.getSelectedTargetIndex(),
-                            -1
-                    ));
+                    this.removeTarget(menu, this.scrollBox.getSelectedTargetIndex());
                     // Adjust scroll position as needed.
-                    int numTargets = menu.getSyncedTargets().size() - 1;
+                    int numTargets = this.getSyncedTargets(menu).size() - 1;
                     this.scrollBox.clampContentRowsScrolledOff(numTargets);
-                    this.scrollBox.deselectContentRows(menu.getSyncedTargets().size());
+                    this.scrollBox.deselectContentRows(this.getSyncedTargets(menu).size());
                 },
                 TARGET_REMOVE_TOOLTIP
         ));
@@ -365,18 +409,13 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
                 16, 16,
                 new WidgetSprites(SWEEP_SPRITE, SWEEP_HIGHLIGHTED_SPRITE),
                 button -> {
-                    if (menu.getSyncedTargets().isEmpty()) {
+                    if (this.getSyncedTargets(menu).isEmpty()) {
                         // No targets to remove.
                         return;
                     }
-                    ClientPlayNetworking.send(new ExperienceScreenActionC2SPayload(
-                            menu.getContainerId(),
-                            ExperienceScreenAction.REMOVE_ALL_TARGETS,
-                            -1,
-                            -1
-                    ));
+                    this.removeAllTargets(menu);
                     this.scrollBox.clampContentRowsScrolledOff(0);
-                    this.scrollBox.deselectContentRows(menu.getSyncedTargets().size());
+                    this.scrollBox.deselectContentRows(this.getSyncedTargets(menu).size());
                 },
                 TARGET_REMOVE_ALL_TOOLTIP
         ));
@@ -386,21 +425,15 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
             buttonX = screen.getScreenLeft() + TARGET_ORDERED_BUTTON_X;
             buttonY = screen.getScreenTop() + TARGET_ORDERED_BUTTON_Y;
             this.targetOrderedToggleButton = screen.addScreenWidget(new TargetOrderedButton(
-                    menu.getSyncedOrderedTargets(),
+                    this.getSyncedOrderedTargets(menu),
                     buttonX,
                     buttonY,
                     button -> {
                         if (button instanceof TargetOrderedButton orderedButton) {
-                            boolean isOrdered = !menu.getSyncedOrderedTargets();
+                            boolean isOrdered = !this.getSyncedOrderedTargets(menu);
                             orderedButton.setOrdered(isOrdered);
-                            this.scrollBox.updateRowFocusForSelectedContent(menu.getSyncedTargets().size());
-
-                            ClientPlayNetworking.send(new ExperienceScreenActionC2SPayload(
-                                    menu.getContainerId(),
-                                    ExperienceScreenAction.SET_ORDERED_TARGETS,
-                                    isOrdered ? 1 : 0,
-                                    -1
-                            ));
+                            this.scrollBox.updateRowFocusForSelectedContent(this.getSyncedTargets(menu).size());
+                            this.setOrderedTargets(menu, isOrdered);
                         }
                     }
             ));
@@ -449,7 +482,7 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
     @Override
     public boolean onMouseClicked(MouseButtonEvent mouseButtonEvent, boolean doubleClick, double mouseLocalX, double mouseLocalY, AbstractExperienceMenu<?> menu) {
         if (mouseButtonEvent.button() == 0) {
-            return this.scrollBox.onClick(mouseLocalX, mouseLocalY, menu.getSyncedTargets().size());
+            return this.scrollBox.onClick(mouseLocalX, mouseLocalY, this.getSyncedTargets(menu).size());
         }
         return false;
     }
@@ -468,14 +501,14 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
             return false;
         }
 
-        this.scrollBox.onDragScroll(mouseLocalY, menu.getSyncedTargets().size());
+        this.scrollBox.onDragScroll(mouseLocalY, this.getSyncedTargets(menu).size());
         return true;
     }
 
     @Override
     public boolean onMouseScrolled(double x, double y, double scrollX, double scrollY, AbstractExperienceMenu<?> menu) {
-        if (this.scrollBox.canScroll(menu.getSyncedTargets().size())) {
-            return this.scrollBox.onScroll(scrollY, menu.getSyncedTargets().size());
+        if (this.scrollBox.canScroll(this.getSyncedTargets(menu).size())) {
+            return this.scrollBox.onScroll(scrollY, this.getSyncedTargets(menu).size());
         }
         return false;
     }
@@ -514,13 +547,13 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
             this.targetRemoveButton.visible = isAnyTargetSelected;
         }
 
-        this.scrollBox.renderContents(guiGraphics, mouseX, mouseY, screen, menu, menu.getSyncedTargets());
+        this.scrollBox.renderContents(guiGraphics, mouseX, mouseY, screen, menu, this.getSyncedTargets(menu));
     }
 
     @Override
     public void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY, AbstractTabbedExperienceScreen<?, ?> screen, AbstractExperienceMenu<?> menu) {
         // Render targets tab title, including number of targets.
-        int numTargets = menu.getSyncedTargets().size();
+        int numTargets = this.getSyncedTargets(menu).size();
         Component targetsTitle = TAB_TITLE.copy().append(" (" + numTargets + ")");
         int targetsLabelWidth = screen.getFont().width(targetsTitle);
         guiGraphics.drawString(
@@ -545,7 +578,7 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
 
         if (this.scrollBox.isValidContentRowSelected(numTargets)) {
             int targetIndex = this.scrollBox.getSelectedTargetIndex();
-            TargetView targetView = menu.getSyncedTargets().get(targetIndex);
+            TargetView targetView = this.getSyncedTargets(menu).get(targetIndex);
             guiGraphics.drawString(
                     screen.getFont(),
                     Component.translatable("screen.touristry.tourist_block.target.details.1", targetIndex + 1),

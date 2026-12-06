@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 public abstract class AbstractExperienceMenu<T extends Enum<T>> extends AbstractContainerMenu implements TourismBlockMenu {
+    public static final int DEFAULT_TARGET_ID = 0;
     private static final int SLOT_SIDE_LENGTH = 18;
 
     private final ContainerLevelAccess containerLevelAccess;
@@ -34,7 +35,7 @@ public abstract class AbstractExperienceMenu<T extends Enum<T>> extends Abstract
     // Client-side snapshot fields:
     private boolean syncedOrderedTargets = true;
     private List<TargetView> syncedTargets = List.of();
-    private Runnable targetsSyncedListener = () -> {};
+    private Runnable syncedTargetsListener = () -> {};
 
     // Server-side constructor:
     protected AbstractExperienceMenu(
@@ -433,14 +434,14 @@ public abstract class AbstractExperienceMenu<T extends Enum<T>> extends Abstract
     }
 
     // client-side setter
-    public void setSyncedTargets(boolean orderedTargets, List<TargetView> targets) {
+    public void setSyncedTargets(int targetId, boolean orderedTargets, List<TargetView> targets) {
         this.syncedOrderedTargets = orderedTargets;
         this.syncedTargets = List.copyOf(targets);
-        this.targetsSyncedListener.run();
+        this.syncedTargetsListener.run();
     }
 
-    public void setTargetsSyncedListener(Runnable listener) {
-        this.targetsSyncedListener = listener;
+    public void setSyncedTargetsListener(Runnable listener) {
+        this.syncedTargetsListener = listener;
     }
 
     // server-side sync initiator
@@ -449,6 +450,7 @@ public abstract class AbstractExperienceMenu<T extends Enum<T>> extends Abstract
                 serverPlayer,
                 new SyncTargetViewS2CPayload(
                         this.containerId,
+                        DEFAULT_TARGET_ID,
                         experienceBlockEntity.isTargetListOrdered(),
                         experienceBlockEntity.getTargetViews(serverLevel)
                 )

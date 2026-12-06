@@ -13,6 +13,7 @@ import java.util.List;
 
 public record SyncTargetViewS2CPayload(
         int containerId,
+        int targetId,
         boolean orderedTargets,
         List<TargetView> targets
 ) implements CustomPacketPayload {
@@ -20,6 +21,7 @@ public record SyncTargetViewS2CPayload(
     public static final Type<SyncTargetViewS2CPayload> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, SyncTargetViewS2CPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, SyncTargetViewS2CPayload::containerId,
+            ByteBufCodecs.VAR_INT, SyncTargetViewS2CPayload::targetId,
             ByteBufCodecs.BOOL, SyncTargetViewS2CPayload::orderedTargets,
             TargetView.STREAM_CODEC.apply(ByteBufCodecs.list()), SyncTargetViewS2CPayload::targets,
             SyncTargetViewS2CPayload::new

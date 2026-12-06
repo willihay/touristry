@@ -9,6 +9,7 @@ import org.bensam.touristry.Touristry;
 
 public record ExperienceTargetRenameC2SPayload(
         int containerId,
+        int targetTypeId,
         int targetIndex,
         String customName
 ) implements CustomPacketPayload {
@@ -16,6 +17,7 @@ public record ExperienceTargetRenameC2SPayload(
     public static final Type<ExperienceTargetRenameC2SPayload> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, ExperienceTargetRenameC2SPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, ExperienceTargetRenameC2SPayload::containerId,
+            ByteBufCodecs.VAR_INT, ExperienceTargetRenameC2SPayload::targetTypeId,
             ByteBufCodecs.VAR_INT, ExperienceTargetRenameC2SPayload::targetIndex,
             ByteBufCodecs.STRING_UTF8, ExperienceTargetRenameC2SPayload::customName,
             ExperienceTargetRenameC2SPayload::new

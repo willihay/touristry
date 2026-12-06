@@ -15,14 +15,20 @@ import org.bensam.touristry.ModMenus;
 import org.bensam.touristry.block.entity.AbstractExperienceBlockEntity;
 import org.bensam.touristry.block.entity.DiningExperienceBlockEntity;
 import org.bensam.touristry.network.ExperienceScreenActionC2SPayload;
+import org.bensam.touristry.network.ExperienceTargetRenameC2SPayload;
 import org.bensam.touristry.network.SyncItemPricesS2CPayload;
+import org.bensam.touristry.network.SyncTargetViewS2CPayload;
+import org.bensam.touristry.tourism.ExperienceTargetOverlaySyncManager;
 import org.bensam.touristry.tourism.experience.ItemPrice;
+import org.bensam.touristry.tourism.experience.TargetView;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
 public class DiningExperienceMenu extends AbstractExperienceMenu<DiningExperienceMenu.Tab> implements PricingMenu {
+    public static final int PANTRY_TARGET_ID = 1;
+
     // Slot layout
     private static final int CONFIGURATION_SLOT_COUNT = 2; // target key + default cost
     private static final int EXPERIENCE_PAYMENT_SLOT_COUNT = DiningExperienceBlockEntity.PAYMENT_SLOT_SIZE;
@@ -52,8 +58,9 @@ public class DiningExperienceMenu extends AbstractExperienceMenu<DiningExperienc
     // Tab layout
     public enum Tab {
         STATUS,
-        TARGETS,
-        MENU
+        PANTRY,
+        MENU,
+        SEATING
     }
 
     private final ContainerLevelAccess containerLevelAccess;
@@ -61,6 +68,8 @@ public class DiningExperienceMenu extends AbstractExperienceMenu<DiningExperienc
     // Client-side snapshot fields:
     private int syncedMenuPricesRevision;
     private List<ItemPrice> syncedMenuPrices = List.of();
+    private List<TargetView> syncedPantryTargets = List.of();
+    private Runnable syncedPantryTargetsListener = () -> {};
 
     // Client-side constructor:
     // Uses dummy containers so the menu can be constructed on the client
@@ -149,13 +158,18 @@ public class DiningExperienceMenu extends AbstractExperienceMenu<DiningExperienc
             return true;
         }
 
-        if (buttonId == Tab.TARGETS.ordinal()) {
-            this.setSelectedTab(Tab.TARGETS);
+        if (buttonId == Tab.PANTRY.ordinal()) {
+            this.setSelectedTab(Tab.PANTRY);
             return true;
         }
 
         if (buttonId == Tab.MENU.ordinal()) {
             this.setSelectedTab(Tab.MENU);
+            return true;
+        }
+
+        if (buttonId == Tab.SEATING.ordinal()) {
+            this.setSelectedTab(Tab.SEATING);
             return true;
         }
 
@@ -209,6 +223,11 @@ public class DiningExperienceMenu extends AbstractExperienceMenu<DiningExperienc
         return this.syncedMenuPricesRevision;
     }
 
+    // client-side getter
+    public List<TargetView> getSyncedPantryTargets() {
+        return this.syncedPantryTargets;
+    }
+
     // server-side screen action handler
     @Override
     public void handleScreenAction(ServerPlayer serverPlayer, ExperienceScreenActionC2SPayload payload) {
@@ -222,10 +241,58 @@ public class DiningExperienceMenu extends AbstractExperienceMenu<DiningExperienc
             }
 
             switch (payload.action()) {
+                case REQUEST_TARGETS -> {
+                    if (payload.targetId() == PANTRY_TARGET_ID) {
+                        this.syncPantryTargets(serverPlayer, serverLevel, diningExperienceBlockEntity);
+                    } else {
+                        super.handleScreenAction(serverPlayer, payload);
+                    }
+                }
+
+                case MOVE_TARGET -> {
+                    if (payload.targetId() == PANTRY_TARGET_ID) {
+                        if (diningExperienceBlockEntity.movePantryTarget(payload.primary(), payload.secondary())) {
+                            ExperienceTargetOverlaySyncManager.refreshPlayersHolding(serverLevel, diningExperienceBlockEntity.getUUID());
+                            this.syncPantryTargets(serverPlayer, serverLevel, diningExperienceBlockEntity);
+                        }
+                    } else {
+                        super.handleScreenAction(serverPlayer, payload);
+                    }
+                }
+
+                case REMOVE_CUSTOM_TARGET_NAME -> {
+                    if (payload.targetId() == PANTRY_TARGET_ID) {
+                        diningExperienceBlockEntity.removePantryTargetCustomName(payload.primary());
+                        this.syncPantryTargets(serverPlayer, serverLevel, diningExperienceBlockEntity);
+                    } else {
+                        super.handleScreenAction(serverPlayer, payload);
+                    }
+                }
+
+                case REMOVE_TARGET -> {
+                    if (payload.targetId() == PANTRY_TARGET_ID) {
+                        diningExperienceBlockEntity.removePantryTarget(payload.primary());
+                        ExperienceTargetOverlaySyncManager.refreshPlayersHolding(serverLevel, diningExperienceBlockEntity.getUUID());
+                        this.syncPantryTargets(serverPlayer, serverLevel, diningExperienceBlockEntity);
+                    } else {
+                        super.handleScreenAction(serverPlayer, payload);
+                    }
+                }
+
+                case REMOVE_ALL_TARGETS -> {
+                    if (payload.targetId() == PANTRY_TARGET_ID) {
+                        diningExperienceBlockEntity.removeAllPantryTargets();
+                        ExperienceTargetOverlaySyncManager.refreshPlayersHolding(serverLevel, diningExperienceBlockEntity.getUUID());
+                        this.syncPantryTargets(serverPlayer, serverLevel, diningExperienceBlockEntity);
+                    } else {
+                        super.handleScreenAction(serverPlayer, payload);
+                    }
+                }
+
                 case REQUEST_ITEM_PRICES -> this.syncItemPrices(serverPlayer, diningExperienceBlockEntity);
 
                 case IMPORT_ITEMS_FROM_TARGETS -> {
-                    // Update menu price list by searching all target containers and adding items that are not already defined in the list.
+                    // Update menu price list by searching all pantry target containers and adding items that are not already defined in the list.
                     int numAdded = diningExperienceBlockEntity.importItemsFromPantry(serverLevel);
                     this.syncItemPrices(serverPlayer, diningExperienceBlockEntity);
                     this.clearItemPriceSlots();
@@ -325,6 +392,27 @@ public class DiningExperienceMenu extends AbstractExperienceMenu<DiningExperienc
         });
     }
 
+    @Override
+    public void handleTargetRename(ServerPlayer serverPlayer, ExperienceTargetRenameC2SPayload payload) {
+        if (payload.targetTypeId() == PANTRY_TARGET_ID) {
+            this.containerLevelAccess.execute((level, blockPos) -> {
+                if (!(level instanceof ServerLevel serverLevel)) {
+                    return;
+                }
+
+                if (!(this.getExperienceContainer() instanceof DiningExperienceBlockEntity diningExperienceBlockEntity)) {
+                    return;
+                }
+
+                if (diningExperienceBlockEntity.setPantryTargetCustomName(payload.targetIndex(), payload.customName())) {
+                    this.syncPantryTargets(serverPlayer, serverLevel, diningExperienceBlockEntity);
+                }
+            });
+            return;
+        }
+        super.handleTargetRename(serverPlayer, payload);
+    }
+
     protected void clearItemPriceSlots() {
         int newStateId = this.incrementStateId();
 
@@ -382,6 +470,21 @@ public class DiningExperienceMenu extends AbstractExperienceMenu<DiningExperienc
         this.syncedMenuPricesRevision++;
     }
 
+    // client-side setter
+    @Override
+    public void setSyncedTargets(int targetId, boolean orderedTargets, List<TargetView> targets) {
+        if (targetId == PANTRY_TARGET_ID) {
+            this.syncedPantryTargets = List.copyOf(targets);
+            this.syncedPantryTargetsListener.run();
+            return;
+        }
+        super.setSyncedTargets(targetId, orderedTargets, targets);
+    }
+
+    public void setSyncedPantryTargetsListener(Runnable listener) {
+        this.syncedPantryTargetsListener = listener;
+    }
+
     // server-side sync initiator
     protected void syncItemPrices(ServerPlayer serverPlayer, DiningExperienceBlockEntity diningExperienceBlockEntity) {
         ServerPlayNetworking.send(
@@ -389,6 +492,19 @@ public class DiningExperienceMenu extends AbstractExperienceMenu<DiningExperienc
                 new SyncItemPricesS2CPayload(
                         this.containerId,
                         diningExperienceBlockEntity.getMenuPrices()
+                )
+        );
+    }
+
+    // server-side sync initiator
+    public void syncPantryTargets(ServerPlayer serverPlayer, ServerLevel serverLevel, DiningExperienceBlockEntity diningExperienceBlockEntity) {
+        ServerPlayNetworking.send(
+                serverPlayer,
+                new SyncTargetViewS2CPayload(
+                        this.containerId,
+                        PANTRY_TARGET_ID,
+                        true,
+                        diningExperienceBlockEntity.getPantryTargetViews(serverLevel)
                 )
         );
     }

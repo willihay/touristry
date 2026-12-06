@@ -27,7 +27,7 @@ public final class ExperienceClientPackets {
                         return;
                     }
 
-                    menu.setSyncedTargets(payload.orderedTargets(), payload.targets());
+                    menu.setSyncedTargets(payload.targetId(), payload.orderedTargets(), payload.targets());
                 }));
 
         ClientPlayNetworking.registerGlobalReceiver(SyncTargetOverlayViewS2CPayload.TYPE, (payload, context) ->

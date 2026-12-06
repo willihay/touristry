@@ -472,7 +472,11 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
     protected abstract boolean isTargetValid(ServerLevel serverLevel, ExperienceTarget target);
 
     public boolean moveTarget(int fromIndex, int toIndex) {
-        int lastIndex = this.targets.size() - 1;
+        return this.moveTarget(fromIndex, toIndex, this.targets);
+    }
+
+    protected boolean moveTarget(int fromIndex, int toIndex, List<ExperienceTarget> targetList) {
+        int lastIndex = targetList.size() - 1;
         if (fromIndex < 0 || fromIndex > lastIndex || toIndex < 0 || toIndex > lastIndex) {
             return false;
         }
@@ -481,8 +485,8 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
             return true;
         }
 
-        ExperienceTarget targetToMove = this.targets.remove(fromIndex);
-        this.targets.add(toIndex, targetToMove);
+        ExperienceTarget targetToMove = targetList.remove(fromIndex);
+        targetList.add(toIndex, targetToMove);
         this.setChanged();
         return true;
     }

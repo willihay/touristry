@@ -58,6 +58,10 @@ public abstract class AbstractScreenTab<T extends Enum<T>> {
     public boolean onMouseScrolled(double x, double y, double scrollX, double scrollY, AbstractExperienceMenu<?> menu) { return false; }
 
     // Render methods
+    public static int getOpaqueARGBColor(int rgbColor) {
+        return 0xFF000000 | rgbColor;
+    }
+
     public Identifier getBackground() {
         return this.tabBackgroundTexture;
     }

@@ -21,10 +21,7 @@ public class BedTargetsTab<T extends Enum<T>> extends TargetsTab<T> {
         super(tabTitle, tabEnum, tabIcon, enableTargetNaming, targetNameEditBoxLabel, showVisitOrderToggle);
     }
 
-    private static int getOpaqueARGBColor(int rgbColor) {
-        return 0xFF000000 | rgbColor;
-    }
-
+    // Render methods
     @Override
     protected int getTargetDisplayNameColor(TargetView target) {
         return target.hasReservation() ? getOpaqueARGBColor(ChatFormatting.YELLOW.getColor()) : super.getTargetDisplayNameColor(target);
@@ -75,6 +72,4 @@ public class BedTargetsTab<T extends Enum<T>> extends TargetsTab<T> {
             );
         }
     }
-
-
 }
