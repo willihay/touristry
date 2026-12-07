@@ -11,6 +11,7 @@ public class TouristRenderState extends HoldingEntityRenderState implements Tour
     public boolean isArmsCrossed;
     public boolean isCameraOnStick;
     public boolean isCrouching;
+    public boolean isPassenger;
     public boolean isUsingCamera;
     public boolean isUnhappy;
     public boolean isWaving;

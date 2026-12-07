@@ -19,7 +19,8 @@ public class SeatEntity extends Entity {
     public void tick() {
         super.tick();
 
-        if (this.getPassengers().isEmpty()) {
+        if (!this.level().isClientSide() && this.getPassengers().isEmpty()) {
+            //Touristry.LOGGER.info("[SeatEntity] Discarding SeatEntity at {}", this.position());
             this.discard();
         }
     }

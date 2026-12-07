@@ -17,10 +17,11 @@ public class EatFoodGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return this.tourist.getMind().isHungry()
-                && this.tourist.getRandom().nextDouble() < 0.02
-                && this.tourist.hasFood()
-                && this.tourist.getMind().canEatNow();
+        return (this.tourist.getMind().isReadyToEatAtRestaurant()
+                || (this.tourist.getMind().isHungry()
+                    && this.tourist.getRandom().nextDouble() < 0.02
+                    && this.tourist.getMind().canEatNow()))
+                && this.tourist.hasFood();
     }
 
     @Override

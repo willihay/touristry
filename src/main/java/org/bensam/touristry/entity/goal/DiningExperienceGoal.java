@@ -6,10 +6,13 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
+import org.bensam.touristry.ModEntities;
 import org.bensam.touristry.ModSounds;
+import org.bensam.touristry.block.SeatBlock;
 import org.bensam.touristry.block.entity.AbstractExperienceBlockEntity;
 import org.bensam.touristry.block.entity.DiningExperienceBlockEntity;
 import org.bensam.touristry.config.Verbosity;
+import org.bensam.touristry.entity.SeatEntity;
 import org.bensam.touristry.entity.TouristEntity;
 import org.bensam.touristry.entity.TouristItemInterest;
 import org.bensam.touristry.tourism.TourismManager;
@@ -25,22 +28,38 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
 
     private final TouristEntity tourist;
     private final BlockPos diningExperiencePos;
-    private final BlockPos targetPos;
+    private final BlockPos actionPos;
     private final int durationAtTarget;
-    private final int adjustedTimeAtTarget;
     private final boolean isOrderingHere;
+    private final boolean isEatingHere;
     private final boolean isPayingHere;
-    private int tickCount;
 
-    public DiningExperienceGoal(TouristEntity tourist, BlockPos diningExperiencePos, BlockPos targetPos, int startingTickCount, int timeAtTarget, boolean isOrderingHere, boolean isPayingHere) {
-        super(tourist, targetPos, true, false);
+    private SeatEntity seat;
+    private int adjustedTimeAtTarget;
+    private int tickCount;
+    private int itemsToEat;
+    private int nextEatTick;
+
+    public DiningExperienceGoal(
+            TouristEntity tourist,
+            BlockPos diningExperiencePos,
+            BlockPos actionPos,
+            BlockPos lookAtPos,
+            int startingTickCount,
+            int timeAtTarget,
+            boolean isOrderingHere,
+            boolean isEatingHere,
+            boolean isPayingHere
+    ) {
+        super(tourist, lookAtPos, true, false);
         this.tourist = tourist;
         this.diningExperiencePos = diningExperiencePos;
-        this.targetPos = targetPos;
+        this.actionPos = actionPos;
         this.tickCount = this.adjustedTickDelay(startingTickCount);
         this.adjustedTimeAtTarget = this.adjustedTickDelay(timeAtTarget);
         this.durationAtTarget = Math.max(0, timeAtTarget - startingTickCount);
         this.isOrderingHere = isOrderingHere;
+        this.isEatingHere = isEatingHere;
         this.isPayingHere = isPayingHere;
     }
 
@@ -54,26 +73,54 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
             allowance = visit.budgetRemaining();
         }
 
-        if (!this.isOrderingHere && !this.isPayingHere) {
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] At target for {} ticks",
-                    this.getClass().getSimpleName(),
-                    this.durationAtTarget);
-        } else if (this.isOrderingHere && !this.isPayingHere) {
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Ordering from menu with a budget of {} for {} ticks",
-                    this.getClass().getSimpleName(),
-                    allowance,
-                    this.durationAtTarget);
-        } else if (!this.isOrderingHere) {
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Paying for food with a budget of {} for {} ticks",
-                    this.getClass().getSimpleName(),
-                    allowance,
-                    this.durationAtTarget);
-        } else {
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Ordering from menu and paying for food with a budget of {} for {} ticks",
-                    this.getClass().getSimpleName(),
-                    allowance,
-                    this.durationAtTarget);
+        List<String> actions = new ArrayList<>();
+        if (this.isEatingHere) {
+            actions.add("sitting and eating");
         }
+        if (this.isOrderingHere) {
+            actions.add("ordering from menu with a budget of " + allowance);
+        }
+        if (this.isPayingHere) {
+            actions.add("paying for food");
+        }
+        if (actions.isEmpty()) {
+            actions.add("at target");
+        }
+
+        TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Tourist is {} at {} for {} ticks",
+                this.getClass().getSimpleName(),
+                String.join(", ", actions),
+                this.actionPos.toShortString(),
+                this.durationAtTarget);
+
+        ServerLevel serverLevel = getServerLevel(this.tourist);
+
+        if (this.isOrderingHere && this.tickCount == 0) {
+            // Select food from menu and update pantry inventory.
+            this.orderFood(serverLevel);
+        }
+
+        if (this.isEatingHere) {
+            if (serverLevel.getBlockState(this.actionPos).getBlock() instanceof SeatBlock) {
+                this.sit(serverLevel);
+            }
+
+            this.itemsToEat = 1; // start with 1 to allow for eating a food item that they brought with them
+            this.tourist.getMind().setReadyToEatAtRestaurant(false);
+            if (this.tourist.getShoppingBag().isEmpty()) {
+                this.adjustedTimeAtTarget = Math.min(this.tickCount + this.adjustedTickDelay(100), this.adjustedTimeAtTarget);
+            } else {
+                this.itemsToEat += this.tourist.getShoppingBag().size();
+                this.nextEatTick = this.getNextEatTick(60, 120);
+            }
+        }
+    }
+
+    @Override
+    public void stop() {
+        this.tourist.getMind().setReadyToEatAtRestaurant(false);
+        this.stand();
+        super.stop();
     }
 
     @Override
@@ -82,12 +129,26 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
         this.tickCount++;
         ServerLevel serverLevel = getServerLevel(this.tourist);
 
-        if (this.tickCount >= this.adjustedTimeAtTarget) {
-            if (this.isOrderingHere) {
-                // Select food from menu and update pantry inventory.
-                this.orderFood(serverLevel);
+        if (this.isEatingHere) {
+            if (this.tickCount >= this.nextEatTick) {
+                if (!this.tourist.isEating() && this.itemsToEat > 0) {
+                    this.tourist.getMind().setReadyToEatAtRestaurant(true);
+                } else {
+                    if (this.tourist.getMind().isReadyToEatAtRestaurant()) {
+                        this.tourist.getMind().setReadyToEatAtRestaurant(false);
+                        this.itemsToEat--;
+                        if (this.itemsToEat > 0) {
+                            this.nextEatTick = this.getNextEatTick(80, 160);
+                        } else {
+                            this.nextEatTick = Integer.MAX_VALUE;
+                            this.adjustedTimeAtTarget = Math.min(this.adjustedTimeAtTarget, this.tickCount + this.adjustedTickDelay(100));
+                        }
+                    }
+                }
             }
+        }
 
+        if (this.tickCount >= this.adjustedTimeAtTarget) {
             if (this.isPayingHere && !this.tourist.getShoppingBag().isEmpty()) {
                 // Pay for food.
                 this.payForItems(serverLevel);
@@ -98,30 +159,13 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
         }
     }
 
-    private void payForItems(ServerLevel serverLevel) {
-        boolean paymentCompleted = false;
-        if (serverLevel.getBlockEntity(this.targetPos) instanceof AbstractExperienceBlockEntity experienceBlockEntity) {
-            for (ItemPrice purchase : this.tourist.getShoppingBag()) {
-                if (experienceBlockEntity.tryDepositPayment(purchase.cost())) {
-                    TourismManager.recordTouristPurchase(purchase);
-                    float itemValue = (int) TouristEconomy.getEmeraldEquivalent(purchase.cost());
-                    this.tourist.getMind().spendBudget(itemValue);
-                    this.tourist.removeFromShoppingBag(purchase);
-                    paymentCompleted = true;
-                } else {
-                    paymentCompleted = false;
-                    break;
-                }
-            }
-        }
+    private int getNextEatTick(int minTicks, int maxTicks) {
+        int nextEatTick = this.tickCount + this.adjustedTickDelay(this.tourist.getRandom().nextIntBetweenInclusive(minTicks, maxTicks));
 
-        if (paymentCompleted) {
-            serverLevel.playSound(null, this.targetPos, ModSounds.CASH_REGISTER, SoundSource.NEUTRAL);
-            this.tourist.clearShoppingBag();
-            this.tourist.getMind().updateExperienceVisitResult(VisitResult.GOOD);
-        } else {
-            this.tourist.getMind().updateExperienceVisitResult(VisitResult.PAYMENT_FAILED);
+        if ((this.adjustedTimeAtTarget - nextEatTick) < 50) {
+            return Integer.MAX_VALUE;
         }
+        return nextEatTick;
     }
 
     private void orderFood(ServerLevel serverLevel) {
@@ -210,7 +254,7 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
             }
         }
 
-        // Move order items from pantry to tourist's shopping bag for purchasing later.
+        // Move order items from pantry to their shopping bag for paying later.
         for (ItemPrice itemPrice : order) {
             ItemStack menuItem = itemPrice.itemForSale();
             diningExperienceBlockEntity.removeItemStackFromTargetContainers(serverLevel, menuItem);
@@ -221,5 +265,58 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
 
         // Update tourist's allowance at the experience.
         this.tourist.getMind().updateExperienceVisitAllowance(allowance);
+    }
+
+    private void payForItems(ServerLevel serverLevel) {
+        boolean paymentCompleted = false;
+        if (serverLevel.getBlockEntity(this.diningExperiencePos) instanceof AbstractExperienceBlockEntity experienceBlockEntity) {
+            for (ItemPrice purchase : this.tourist.getShoppingBag()) {
+                if (experienceBlockEntity.tryDepositPayment(purchase.cost())) {
+                    TourismManager.recordTouristPurchase(purchase);
+                    float itemValue = (int) TouristEconomy.getEmeraldEquivalent(purchase.cost());
+                    this.tourist.getMind().spendBudget(itemValue);
+                    this.tourist.removeFromShoppingBag(purchase);
+                    paymentCompleted = true;
+                } else {
+                    paymentCompleted = false;
+                    break;
+                }
+            }
+        }
+
+        if (paymentCompleted) {
+            serverLevel.playSound(null, this.diningExperiencePos, ModSounds.CASH_REGISTER, SoundSource.NEUTRAL);
+            this.tourist.clearShoppingBag();
+            this.tourist.getMind().updateExperienceVisitResult(VisitResult.GOOD);
+        } else {
+            this.tourist.getMind().updateExperienceVisitResult(VisitResult.PAYMENT_FAILED);
+        }
+    }
+
+    private void sit(ServerLevel serverLevel) {
+        SeatEntity seat = new SeatEntity(ModEntities.SEAT.get(), serverLevel);
+        seat.setPos(
+                this.actionPos.getX() + 0.5,
+                this.actionPos.getY() + 0.05,
+                this.actionPos.getZ() + 0.5
+        );
+
+        if (serverLevel.addFreshEntity(seat) && this.tourist.startRiding(seat)) {
+            this.seat = seat;
+            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Tourist sitting at seat",
+                    this.getClass().getSimpleName());
+        } else {
+            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Tourist could not sit at seat",
+                    this.getClass().getSimpleName());
+            seat.discard();
+        }
+    }
+
+    private void stand() {
+        if (this.seat != null && this.tourist.getVehicle() == this.seat) {
+            this.tourist.stopRiding();
+            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Tourist stopped sitting",
+                    this.getClass().getSimpleName());
+        }
     }
 }

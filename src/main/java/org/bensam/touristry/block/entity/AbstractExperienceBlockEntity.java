@@ -134,6 +134,10 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
         return this.hasEntryFee();
     }
 
+    public void cancelReservation(TouristEntity touristEntity) {
+        this.clearTargetReservations(touristEntity.getUUID());
+    }
+
     public void clearAllTargetReservations() {
         boolean changed = false;
         for (int i = 0; i < this.targets.size(); i++) {
@@ -456,6 +460,11 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
     }
 
     @Override
+    public boolean isDiningExperience() {
+        return false;
+    }
+
+    @Override
     public boolean isLodgingExperience() {
         return false;
     }
@@ -470,6 +479,35 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
     }
 
     protected abstract boolean isTargetValid(ServerLevel serverLevel, ExperienceTarget target);
+
+    public @Nullable ExperienceTarget locateReservation(TouristEntity tourist) {
+        UUID touristUUID = tourist.getUUID();
+        return this.targets.stream()
+                .filter(target -> target.isReservedBy(touristUUID))
+                .findFirst().orElse(null);
+    }
+
+    public @Nullable ExperienceTarget makeReservation(TouristEntity tourist) {
+        List<Integer> available = new ArrayList<>();
+        for (int i = 0; i < this.targets.size(); i++) {
+            if (!this.targets.get(i).hasReservation()) {
+                available.add(i);
+            }
+        }
+
+        if (available.isEmpty()) {
+            return null;
+        }
+
+        int targetIndex = this.orderedTargets
+                ? available.getFirst()
+                : available.get(tourist.getRandom().nextInt(available.size()));
+
+        ExperienceTarget reservation = this.targets.get(targetIndex).withReservation(tourist.getUUID());
+        this.targets.set(targetIndex, reservation);
+        this.setChanged();
+        return reservation;
+    }
 
     public boolean moveTarget(int fromIndex, int toIndex) {
         return this.moveTarget(fromIndex, toIndex, this.targets);

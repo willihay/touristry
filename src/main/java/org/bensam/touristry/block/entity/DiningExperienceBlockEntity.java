@@ -37,11 +37,13 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
     public static final int MAX_RANGE_TO_TARGET = 100;
     public static final int MIN_TICKS_CHOOSING_FOOD_AT_COUNTER = 80;
     public static final int MAX_TICKS_CHOOSING_FOOD_AT_COUNTER = 200;
+    public static final int MIN_TICKS_EATING_FOOD = 500;
+    public static final int MAX_TICKS_EATING_FOOD = 1500;
     public static final int MIN_WAIT_AFTER_ARRIVAL_TICKS = 0;
     public static final int MAX_WAIT_AFTER_ARRIVAL_TICKS = 0;
     public static final int TICKS_AT_BLOCK_WHEN_PAYING = 60;
     public static final int PAYMENT_SLOT_SIZE = 9;
-    private static final int[] PANTRY_TARGET_OVERLAY_COLORS = { 0xFF606060, 0xFF91C0FF };
+    private static final int[] PANTRY_TARGET_OVERLAY_COLORS = { 0xFFFFC814, 0xFF91C0FF };
 
     private ItemStack defaultCost = ItemStack.EMPTY;
     private LinkedHashMap<ItemStackKey, ItemPrice> menuPrices;
@@ -76,12 +78,22 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
 
     @Override
     public @Nullable Goal createGoalForTarget(TouristEntity tourist, ServerLevel serverLevel, ExperienceTarget target) {
+        BlockPos lookAtPos = target.pos();
         int ticksAtBlock = 0;
         boolean isOrderingHere = tourist.getShoppingBag().isEmpty();
         boolean isPayingHere = target.pos().equals(this.getBlockPos());
+        boolean isEatingHere = !isPayingHere;
 
         // Determine how long the tourist will visibly pause at the target.
-        if (isOrderingHere) {
+        if (isEatingHere) {
+            // Calculate the table position to look at, assuming the target is a seat.
+            BlockState seatState = serverLevel.getBlockState(target.pos());
+            if (seatState.getBlock() instanceof SeatBlock) {
+                Direction lookDirection = seatState.getValue(SeatBlock.FACING).getOpposite();
+                lookAtPos = target.pos().relative(lookDirection, 2).above();
+            }
+            ticksAtBlock = tourist.getRandom().nextIntBetweenInclusive(MIN_TICKS_EATING_FOOD, MAX_TICKS_EATING_FOOD);
+        } else if (isOrderingHere) {
             ticksAtBlock = tourist.getRandom().nextIntBetweenInclusive(MIN_TICKS_CHOOSING_FOOD_AT_COUNTER, MAX_TICKS_CHOOSING_FOOD_AT_COUNTER);
         } else if (isPayingHere) {
             ticksAtBlock = TICKS_AT_BLOCK_WHEN_PAYING;
@@ -91,9 +103,11 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
                 tourist,
                 this.getBlockPos(),
                 target.pos(),
+                lookAtPos,
                 tourist.getTicksAtCurrentTarget(),
                 ticksAtBlock,
                 isOrderingHere,
+                isEatingHere,
                 isPayingHere
         );
     }
@@ -206,12 +220,26 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
 
     @Override
     public List<ExperienceTarget> getTargetsForVisit(TouristEntity tourist, ServerLevel serverLevel) {
+        if (serverLevel != serverLevel.getServer().overworld()) {
+            return Collections.emptyList();
+        }
+
         this.pruneInvalidTargets(serverLevel);
 
         // If the dining experience has seating available, most tourists will elect to sit.
+        // Try to reserve a seat.
+        ExperienceTarget reservation = this.makeReservation(tourist);
+
+        List<ExperienceTarget> targetList = new ArrayList<>();
+
+        // Add the seating reservation as the first target, if applicable.
+        // If there's no reservation, tourist will try to buy food "at the counter" (from the dining experience).
+        if (reservation != null) {
+            targetList.add(reservation);
+        }
 
         // Tourists finish their dining experience at the block entity to pay for their food.
-        return List.of(new ExperienceTarget(
+        targetList.add(new ExperienceTarget(
                 this.getBlockPos(),
                 this.getApproachFromDirection(),
                 null,
@@ -219,6 +247,8 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
                 "",
                 null
         ));
+
+        return targetList;
     }
 
     @Override
@@ -264,6 +294,11 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
         return numAdded;
     }
 
+    @Override
+    public boolean isDiningExperience() {
+        return true;
+    }
+
     protected boolean isPantryBlock(ServerLevel serverLevel, BlockPos pos) {
         BlockEntity blockEntity = serverLevel.getBlockEntity(pos);
         return blockEntity instanceof Container && !(blockEntity instanceof TouristExperience);
@@ -297,6 +332,19 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
 
     public boolean movePantryTarget(int fromIndex, int toIndex) {
         return this.moveTarget(fromIndex, toIndex, this.pantryTargets);
+    }
+
+    @Override
+    public ExperienceVisit onLostTravelingToTarget(@NonNull ExperienceVisit visit) {
+        // If tourist gets lost traveling either to their seat OR back to the dining experience to pay for their visit,
+        // remove ALL remaining targets so that they leave without paying.
+        List<ExperienceTarget> remainingTargets = new ArrayList<>();
+        return visit.withTargets(remainingTargets);
+    }
+
+    @Override
+    public void onTouristDeparture(TouristEntity tourist, ServerLevel serverLevel, boolean completed) {
+        this.cancelReservation(tourist);
     }
 
     @Override

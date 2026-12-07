@@ -7,7 +7,6 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -54,10 +53,6 @@ public class LodgingExperienceBlockEntity extends AbstractExperienceBlockEntity 
         }
     }
 
-    public void cancelReservation(TouristEntity touristEntity) {
-        this.clearTargetReservations(touristEntity.getUUID());
-    }
-
     @Override
     public boolean canSpendBudgetHere() {
         return true;
@@ -98,25 +93,6 @@ public class LodgingExperienceBlockEntity extends AbstractExperienceBlockEntity 
         return Direction.NORTH;
     }
 
-    private int getAvailableBed(RandomSource random) {
-        List<Integer> availableBeds = new ArrayList<>();
-
-        for (int i = 0; i < this.targets.size(); i++) {
-            if (!this.targets.get(i).hasReservation()) {
-                availableBeds.add(i);
-            }
-        }
-
-        if (availableBeds.isEmpty()) {
-            return -1;
-        }
-
-        if (this.orderedTargets) {
-            return availableBeds.getFirst();
-        }
-        return availableBeds.get(random.nextInt(availableBeds.size()));
-    }
-
     public ItemStack getDefaultCost() {
         return this.defaultCost.copy();
     }
@@ -146,13 +122,6 @@ public class LodgingExperienceBlockEntity extends AbstractExperienceBlockEntity 
         return PAYMENT_SLOT_SIZE;
     }
 
-    public @Nullable ExperienceTarget getReservation(TouristEntity tourist) {
-        UUID touristUUID = tourist.getUUID();
-        return this.targets.stream()
-                .filter(target -> target.isReservedBy(touristUUID))
-                .findFirst().orElse(null);
-    }
-
     @Override
     public int getTargetIdealApproachDistance() {
         return IDEAL_TARGET_APPROACH_DISTANCE;
@@ -165,25 +134,21 @@ public class LodgingExperienceBlockEntity extends AbstractExperienceBlockEntity 
 
     @Override
     public List<ExperienceTarget> getTargetsForVisit(TouristEntity tourist, ServerLevel serverLevel) {
+        if (serverLevel != serverLevel.getServer().overworld()) {
+            return Collections.emptyList();
+        }
+
         this.pruneInvalidTargets(serverLevel);
 
         // Check if tourist already has reservation here.
-        ExperienceTarget reservation = this.getReservation(tourist);
+        ExperienceTarget reservation = this.locateReservation(tourist);
 
         // If not, then try to reserve a bed.
         if (reservation == null) {
-            // Get an open bed.
-            int targetIndex = this.getAvailableBed(tourist.getRandom());
-            if (targetIndex == -1) {
+            reservation = this.makeReservation(tourist);
+            if (reservation == null) {
                 return Collections.emptyList();
             }
-
-            // Reserve the bed for the tourist.
-            if (!this.reserveBed(targetIndex, tourist.getUUID())) {
-                return Collections.emptyList();
-            }
-
-            reservation = this.targets.get(targetIndex);
         }
 
         // Add the bed as the first target for this visit.
@@ -261,21 +226,6 @@ public class LodgingExperienceBlockEntity extends AbstractExperienceBlockEntity 
         }
 
         return visit.withTargets(updatedTargets);
-    }
-
-    public boolean reserveBed(int targetIndex, UUID touristUUID) {
-        if (targetIndex < 0 || targetIndex >= this.targets.size()) {
-            return false;
-        }
-
-        ExperienceTarget target = this.targets.get(targetIndex);
-        if (target.hasReservation()) {
-            return target.isReservedBy(touristUUID);
-        }
-
-        this.targets.set(targetIndex, target.withReservation(touristUUID));
-        this.setChanged();
-        return true;
     }
 
     public void resetDefaultCost() {

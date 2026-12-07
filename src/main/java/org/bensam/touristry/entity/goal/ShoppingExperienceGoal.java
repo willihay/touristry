@@ -113,33 +113,6 @@ public class ShoppingExperienceGoal extends LookAtTargetPosGoal {
         }
     }
 
-    private void payForItems(ServerLevel serverLevel) {
-        boolean paymentCompleted = false;
-        if (serverLevel.getBlockEntity(this.targetPos) instanceof AbstractExperienceBlockEntity experienceBlockEntity) {
-            for (ItemPrice purchase : this.tourist.getShoppingBag()) {
-                if (experienceBlockEntity.tryDepositPayment(purchase.cost())) {
-                    TourismManager.recordTouristPurchase(purchase);
-                    float itemValue = (int) TouristEconomy.getEmeraldEquivalent(purchase.cost());
-                    this.tourist.getMind().spendBudget(itemValue);
-                    this.tourist.removeFromShoppingBag(purchase);
-                    paymentCompleted = true;
-                } else {
-                    paymentCompleted = false;
-                    break;
-                }
-            }
-        }
-
-        if (paymentCompleted) {
-            serverLevel.playSound(null, this.targetPos, ModSounds.CASH_REGISTER, SoundSource.NEUTRAL);
-            this.tourist.clearShoppingBag();
-            this.tourist.getMind().updateExperienceVisitResult(VisitResult.GOOD);
-        } else {
-            this.tourist.dropAll();
-            this.tourist.getMind().updateExperienceVisitResult(VisitResult.PAYMENT_FAILED);
-        }
-    }
-
     private void makePurchaseDecision(ServerLevel serverLevel) {
         ExperienceVisit visit = this.tourist.getMind().getExperienceVisit();
         if (visit == null || !(serverLevel.getBlockEntity(this.shoppingExperiencePos) instanceof ShoppingExperienceBlockEntity shoppingExperienceBlockEntity)) {
@@ -265,5 +238,32 @@ public class ShoppingExperienceGoal extends LookAtTargetPosGoal {
 
         // Update tourist's allowance at the experience.
         this.tourist.getMind().updateExperienceVisitAllowance(allowance);
+    }
+
+    private void payForItems(ServerLevel serverLevel) {
+        boolean paymentCompleted = false;
+        if (serverLevel.getBlockEntity(this.targetPos) instanceof AbstractExperienceBlockEntity experienceBlockEntity) {
+            for (ItemPrice purchase : this.tourist.getShoppingBag()) {
+                if (experienceBlockEntity.tryDepositPayment(purchase.cost())) {
+                    TourismManager.recordTouristPurchase(purchase);
+                    float itemValue = (int) TouristEconomy.getEmeraldEquivalent(purchase.cost());
+                    this.tourist.getMind().spendBudget(itemValue);
+                    this.tourist.removeFromShoppingBag(purchase);
+                    paymentCompleted = true;
+                } else {
+                    paymentCompleted = false;
+                    break;
+                }
+            }
+        }
+
+        if (paymentCompleted) {
+            serverLevel.playSound(null, this.targetPos, ModSounds.CASH_REGISTER, SoundSource.NEUTRAL);
+            this.tourist.clearShoppingBag();
+            this.tourist.getMind().updateExperienceVisitResult(VisitResult.GOOD);
+        } else {
+            this.tourist.dropAll();
+            this.tourist.getMind().updateExperienceVisitResult(VisitResult.PAYMENT_FAILED);
+        }
     }
 }

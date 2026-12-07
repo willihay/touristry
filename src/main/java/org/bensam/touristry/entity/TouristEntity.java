@@ -149,7 +149,7 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
 
         // Give tourists who are spawned via command some food to eat, for testing purposes.
         if (entitySpawnReason == EntitySpawnReason.COMMAND) {
-            this.getInventory().addItem(new ItemStack(Items.APPLE, 32));
+            this.getInventory().addItem(new ItemStack(Items.APPLE, 3));
         }
 
         return super.finalizeSpawn(serverLevelAccessor, difficultyInstance, entitySpawnReason, spawnGroupData);

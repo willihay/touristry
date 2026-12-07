@@ -90,6 +90,7 @@ public final class TouristMind {
     private final List<Goal> injectedExperienceGoals = new ArrayList<>(); // (not persisted)
     private int currentTargetIndex;
     private int ticksAtCurrentTarget;
+    private boolean isReadyToEatAtRestaurant; // (not persisted)
     //endregion
 
     private record WaveRecord(int count, int lastWaveTick) {}
@@ -1445,6 +1446,10 @@ public final class TouristMind {
         return false;
     }
 
+    public boolean isReadyToEatAtRestaurant() {
+        return this.isReadyToEatAtRestaurant;
+    }
+
     public boolean isHungry() {
         return this.isHungry;
     }
@@ -1568,6 +1573,10 @@ public final class TouristMind {
         this.ticksAtCurrentTarget = 0;
         this.waveMemory.clear();
         this.decideOvernightInterest();
+    }
+
+    public void setReadyToEatAtRestaurant(boolean readyToEat) {
+        this.isReadyToEatAtRestaurant = readyToEat;
     }
 
     public void setSleepTime(long sleepTimeTicks) {

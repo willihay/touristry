@@ -118,26 +118,37 @@ public class TouristModel extends EntityModel<TouristRenderState> implements Hea
     }
 
     @Override
-    public void setupAnim(TouristRenderState entityRenderState) {
-        super.setupAnim(entityRenderState);
-        this.head.yRot = entityRenderState.yRot * (float) (Math.PI / 180.0);
-        this.head.xRot = entityRenderState.xRot * (float) (Math.PI / 180.0);
-        if (entityRenderState.isUnhappy) {
-            this.head.zRot = 0.3F * Mth.sin(0.45F * entityRenderState.ageInTicks);
+    public void setupAnim(TouristRenderState touristRenderState) {
+        super.setupAnim(touristRenderState);
+        this.head.yRot = touristRenderState.yRot * (float) (Math.PI / 180.0);
+        this.head.xRot = touristRenderState.xRot * (float) (Math.PI / 180.0);
+        if (touristRenderState.isUnhappy) {
+            this.head.zRot = 0.3F * Mth.sin(0.45F * touristRenderState.ageInTicks);
             this.head.xRot = 0.4F;
         } else {
             this.head.zRot = 0.0F;
         }
 
-        this.rightLeg.xRot = Mth.cos(entityRenderState.walkAnimationPos * 0.6662F) * 1.4F * entityRenderState.walkAnimationSpeed * 0.5F;
-        this.leftLeg.xRot = Mth.cos(entityRenderState.walkAnimationPos * 0.6662F + (float) Math.PI) * 1.4F * entityRenderState.walkAnimationSpeed * 0.5F;
+        this.rightLeg.xRot = Mth.cos(touristRenderState.walkAnimationPos * 0.6662F) * 1.4F * touristRenderState.walkAnimationSpeed * 0.5F;
+        this.leftLeg.xRot = Mth.cos(touristRenderState.walkAnimationPos * 0.6662F + (float) Math.PI) * 1.4F * touristRenderState.walkAnimationSpeed * 0.5F;
         this.rightLeg.yRot = 0.0F;
         this.leftLeg.yRot = 0.0F;
 
-        this.straightArms.visible = entityRenderState.isWaving || entityRenderState.isUsingCamera;
+        this.straightArms.visible = touristRenderState.isWaving || touristRenderState.isUsingCamera;
         this.crossedArms.visible = !this.straightArms.visible;
 
-        if (entityRenderState.isCrouching) {
+        if (touristRenderState.isPassenger) {
+            //this.rightArm.xRot += (float) (-Math.PI / 5);
+            //this.leftArm.xRot += (float) (-Math.PI / 5);
+            this.rightLeg.xRot = -1.4137167F;
+            this.rightLeg.yRot = (float) (Math.PI / 10);
+            this.rightLeg.zRot = 0.07853982F;
+            this.leftLeg.xRot = -1.4137167F;
+            this.leftLeg.yRot = (float) (-Math.PI / 10);
+            this.leftLeg.zRot = -0.07853982F;
+        }
+
+        if (touristRenderState.isCrouching) {
             this.body.xRot = 0.5F;
             this.arms.xRot += 0.4F;
             this.rightLeg.z += 4.0F;
@@ -147,18 +158,18 @@ public class TouristModel extends EntityModel<TouristRenderState> implements Hea
             this.arms.y += 3.2F;
         }
 
-        if (entityRenderState.isWaving) {
-            float wave = Mth.sin(entityRenderState.ageInTicks * 0.4F);
-            if (entityRenderState.baseModelVariant % 2 == 0) {
+        if (touristRenderState.isWaving) {
+            float wave = Mth.sin(touristRenderState.ageInTicks * 0.4F);
+            if (touristRenderState.baseModelVariant % 2 == 0) {
                 this.leftArm.xRot = -2.67F + wave * 0.25F;
                 this.leftArm.zRot = 0.2F - wave * 0.4F;
             } else {
                 this.rightArm.xRot = -2.67F + wave * 0.25F;
                 this.rightArm.zRot = -0.2F + wave * 0.4F;
             }
-        } else if (entityRenderState.isUsingCamera) {
-            this.rightArm.xRot = this.head.xRot - (entityRenderState.isCrouching ? (float) (Math.PI / 12) : 0);
-            if (entityRenderState.isCameraOnStick) {
+        } else if (touristRenderState.isUsingCamera) {
+            this.rightArm.xRot = this.head.xRot - (touristRenderState.isCrouching ? (float) (Math.PI / 12) : 0);
+            if (touristRenderState.isCameraOnStick) {
                 this.rightArm.xRot -= 0.8F;
             } else {
                 this.rightArm.xRot -= 1.62F;
@@ -169,13 +180,13 @@ public class TouristModel extends EntityModel<TouristRenderState> implements Hea
     }
 
     @Override
-    public void translateToArms(TouristRenderState entityRenderState, PoseStack poseStack) {
+    public void translateToArms(TouristRenderState touristRenderState, PoseStack poseStack) {
         this.root.translateAndRotate(poseStack);
         this.arms.translateAndRotate(poseStack);
     }
 
     @Override
-    public void translateToCameraHold(TouristRenderState entityRenderState, PoseStack poseStack) {
+    public void translateToCameraHold(TouristRenderState touristRenderState, PoseStack poseStack) {
         this.root.translateAndRotate(poseStack);
         this.arms.translateAndRotate(poseStack);
         this.straightArms.translateAndRotate(poseStack);

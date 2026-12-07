@@ -35,6 +35,7 @@ public interface TouristExperience extends Nameable {
     boolean hasAvailableBeds(); // return true if this experience has available beds where the tourists can spend the night
     boolean hasEntryFee();
     boolean hasTarget(ServerLevel serverLevel, BlockPos blockPos);
+    boolean isDiningExperience();
     boolean isLodgingExperience();
     boolean isOpenForBusiness();
     ExperienceVisit onLostTravelingToTarget(@NonNull ExperienceVisit visit);

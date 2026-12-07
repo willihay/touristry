@@ -57,6 +57,7 @@ public class TouristRenderer extends AgeableMobRenderer<TouristEntity, TouristRe
         // Extract pose and animation states.
         //touristRenderState.isArmsCrossed = true;
         touristRenderState.isCrouching = touristEntity.isCrouching();
+        touristRenderState.isPassenger = touristEntity.isPassenger();
         touristRenderState.isUsingCamera = touristEntity.isUsingCamera();
         touristRenderState.isCameraOnStick = touristEntity.isCameraOnStick();
         touristRenderState.isWaving = touristEntity.isWaving() && !touristRenderState.isUnhappy && touristRenderState.heldItem.isEmpty();
