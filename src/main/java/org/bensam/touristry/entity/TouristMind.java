@@ -976,7 +976,17 @@ public final class TouristMind {
         this.recordExperience(serverLevel, review);
     }
 
-    public void onForcedDespawn() {
+    public void onForcedDespawn(ServerLevel serverLevel) {
+        this.clearInjectedGoals();
+
+        ExperienceVisit currentVisit = this.experienceTargetTracker.pollFirst();
+        if (currentVisit != null) {
+            TouristExperience experience = TourismManager.getTouristExperienceById(currentVisit.experienceUUID());
+            if (experience != null) {
+                experience.onTouristDeparture(this.tourist, serverLevel, false);
+            }
+        }
+
         this.transitionTo(TouristState.DESPAWNING);
     }
 

@@ -678,7 +678,7 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
 
         if (TourismManager.shouldForceDespawn(this)) {
             this.dropAll();
-            this.mind.onForcedDespawn();
+            this.mind.onForcedDespawn(serverLevel);
             return;
         }
 
