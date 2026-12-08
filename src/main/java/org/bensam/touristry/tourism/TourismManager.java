@@ -92,6 +92,8 @@ public class TourismManager {
         Verbosity verbosityConfig = ModServerConfigManager.getConfig().tourismManagerConfig().getVerbosityLevel();
         if (verbosityLevel == Verbosity.ERRORS) {
             Touristry.LOGGER.error("[TourismManager] {}", message);
+        } else if (verbosityLevel == Verbosity.GAMEPLAY_WARNINGS) {
+            Touristry.LOGGER.warn("[TourismManager] {}", message);
         } else if (verbosityLevel.ordinal() <= verbosityConfig.ordinal()) {
             Touristry.LOGGER.info("[TourismManager] {}", message);
         }
@@ -101,6 +103,8 @@ public class TourismManager {
         Verbosity verbosityConfig = ModServerConfigManager.getConfig().tourismManagerConfig().getVerbosityLevel();
         if (verbosityLevel == Verbosity.ERRORS) {
             Touristry.LOGGER.error("[TourismManager] " + message, args);
+        } else if (verbosityLevel == Verbosity.GAMEPLAY_WARNINGS) {
+            Touristry.LOGGER.warn("[TourismManager] " + message, args);
         } else if (verbosityLevel.ordinal() <= verbosityConfig.ordinal()) {
             Touristry.LOGGER.info("[TourismManager] " + message, args);
         }

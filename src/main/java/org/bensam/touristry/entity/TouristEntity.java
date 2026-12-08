@@ -278,6 +278,8 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
         Verbosity verbosityConfig = ModServerConfigManager.getConfig().touristEntityConfig().getVerbosityLevel();
         if (verbosityLevel == Verbosity.ERRORS) {
             Touristry.LOGGER.error("[TouristEntity] {}", message);
+        } else if (verbosityLevel == Verbosity.GAMEPLAY_WARNINGS) {
+            Touristry.LOGGER.warn("[TouristEntity] {}", message);
         } else if (verbosityLevel.ordinal() <= verbosityConfig.ordinal()) {
             Touristry.LOGGER.info("[TouristEntity] {}", message);
         }
@@ -287,6 +289,8 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
         Verbosity verbosityConfig = ModServerConfigManager.getConfig().touristEntityConfig().getVerbosityLevel();
         if (verbosityLevel == Verbosity.ERRORS) {
             Touristry.LOGGER.error("[TouristEntity] " + message, args);
+        } else if (verbosityLevel == Verbosity.GAMEPLAY_WARNINGS) {
+            Touristry.LOGGER.warn("[TouristEntity] " + message, args);
         } else if (verbosityLevel.ordinal() <= verbosityConfig.ordinal()) {
             Touristry.LOGGER.info("[TouristEntity] " + message, args);
         }
