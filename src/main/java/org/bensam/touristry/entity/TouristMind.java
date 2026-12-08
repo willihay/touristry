@@ -35,7 +35,7 @@ public final class TouristMind {
     //region Constants
     private static final float BUDGET_MIN_EMERALDS = 4.0F;
     private static final float BUDGET_MAX_EMERALDS = 1000.0F;
-    private static final double BUDGET_MEAN_EMERALDS = 8.0F;
+    private static final double BUDGET_MEAN_EMERALDS = 12.0F;
     private static final double BUDGET_STD_DEV_EMERALDS = 2.0D;
     private static final float CHANCE_TO_STAY_OVERNIGHT = 0.75F;
     private static final int CHECK_MOOD_INTERVAL_TICKS = 250;
@@ -190,7 +190,7 @@ public final class TouristMind {
         Goal goal = experience.createGoalForTarget(this.tourist, serverLevel, this.currentExperienceTarget);
         if (goal != null) {
             this.injectExperienceGoal(goal);
-            TouristEntity.logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "[TouristMind] Load: Reconstructed experience goal {}", goal.getClass().getSimpleName());
+            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[TouristMind] Load: Reconstructed experience goal {}", goal.getClass().getSimpleName());
         }
     }
     //endregion
