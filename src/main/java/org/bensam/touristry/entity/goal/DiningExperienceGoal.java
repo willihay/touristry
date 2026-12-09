@@ -29,6 +29,7 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
     private final TouristEntity tourist;
     private final BlockPos diningExperiencePos;
     private final BlockPos actionPos;
+    private final int startingTickCount;
     private final int durationAtTarget;
     private final boolean isOrderingHere;
     private final boolean isEatingHere;
@@ -55,6 +56,7 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
         this.tourist = tourist;
         this.diningExperiencePos = diningExperiencePos;
         this.actionPos = actionPos;
+        this.startingTickCount = startingTickCount;
         this.tickCount = this.adjustedTickDelay(startingTickCount);
         this.adjustedTimeAtTarget = this.adjustedTickDelay(timeAtTarget);
         this.durationAtTarget = Math.max(0, timeAtTarget - startingTickCount);
@@ -87,15 +89,16 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
             actions.add("at target");
         }
 
-        TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Tourist is {} at {} for {} ticks",
+        TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Tourist is {} at {} for {} ticks (starting at tick {})",
                 this.getClass().getSimpleName(),
                 String.join(", ", actions),
                 this.actionPos.toShortString(),
-                this.durationAtTarget);
+                this.durationAtTarget,
+                this.startingTickCount);
 
         ServerLevel serverLevel = getServerLevel(this.tourist);
 
-        if (this.isOrderingHere && this.tickCount == 0) {
+        if (this.isOrderingHere && this.startingTickCount == 0) {
             // Select food from menu and update pantry inventory.
             this.orderFood(serverLevel);
         }
@@ -103,6 +106,10 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
         if (this.isEatingHere) {
             if (serverLevel.getBlockState(this.actionPos).getBlock() instanceof SeatBlock) {
                 this.sit(serverLevel);
+            } else {
+                TouristEntity.logActivity(Verbosity.GAMEPLAY_WARNINGS, "[{}] No seat found where expected at {}",
+                        this.getClass().getSimpleName(),
+                        this.actionPos.toShortString());
             }
 
             this.itemsToEat = 1; // start with 1 to allow for eating a food item that they brought with them
@@ -301,12 +308,14 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
                 this.actionPos.getZ() + 0.5
         );
 
+        this.tourist.snapTo(seat.position());
+
         if (serverLevel.addFreshEntity(seat) && this.tourist.startRiding(seat)) {
             this.seat = seat;
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Tourist sitting at seat",
+            TouristEntity.logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "[{}] Tourist sitting at seat",
                     this.getClass().getSimpleName());
         } else {
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Tourist could not sit at seat",
+            TouristEntity.logActivity(Verbosity.GAMEPLAY_WARNINGS, "[{}] Tourist could not sit at seat",
                     this.getClass().getSimpleName());
             seat.discard();
         }
@@ -315,7 +324,7 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
     private void stand() {
         if (this.seat != null && this.tourist.getVehicle() == this.seat) {
             this.tourist.stopRiding();
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Tourist stopped sitting",
+            TouristEntity.logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "[{}] Tourist stopped sitting",
                     this.getClass().getSimpleName());
         }
     }

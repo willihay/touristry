@@ -185,6 +185,59 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
         }
     }
 
+    // Persistence methods
+    @Override
+    protected void addAdditionalSaveData(ValueOutput valueOutput) {
+        logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "Saving tourist {} base={} clothing={}", this.uuid, this.baseModelVariant, this.clothingVariantKey);
+        super.addAdditionalSaveData(valueOutput);
+        valueOutput.putInt("BaseModelVariant", this.baseModelVariant);
+        valueOutput.putString("ClothingVariantKey", this.clothingVariantKey);
+        valueOutput.store("CameraModelVariant", CameraModelType.CODEC, this.cameraModel);
+        valueOutput.store("BaseCamera", ItemStack.CODEC, this.baseCamera);
+        valueOutput.store("FlashCamera", ItemStack.CODEC, this.flashCamera);
+        if (!this.shoppingBag.isEmpty()) {
+            valueOutput.store("ShoppingBag", ItemPrice.CODEC.listOf(), List.copyOf(this.shoppingBag));
+        }
+        this.mind.addAdditionalSaveData(valueOutput);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput valueInput) {
+        super.readAdditionalSaveData(valueInput);
+        this.setBaseModelVariant(valueInput.getIntOr("BaseModelVariant", this.baseModelVariant));
+        this.setClothingVariant(valueInput.getStringOr("ClothingVariantKey", this.clothingVariantKey));
+        this.cameraModel = valueInput.read("CameraModelVariant", CameraModelType.CODEC).orElse(this.cameraModel);
+        this.baseCamera = valueInput.read("BaseCamera", ItemStack.CODEC).orElse(this.baseCamera);
+        this.flashCamera = valueInput.read("FlashCamera", ItemStack.CODEC).orElse(this.flashCamera);
+        this.shoppingBag = new ArrayList<>(
+                valueInput.read("ShoppingBag", ItemPrice.CODEC.listOf()).orElse(List.of())
+        );
+        logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "Loaded tourist {} base={} clothing={}", this.uuid, this.baseModelVariant, this.clothingVariantKey);
+
+        this.mind.readAdditionalSaveData(valueInput);
+
+        if (this.level() instanceof ServerLevel serverLevel) {
+            this.mind.onEntityLoaded(serverLevel);
+        }
+    }
+
+    @Override
+    public boolean save(ValueOutput valueOutput) {
+        if (this.getVehicle() instanceof SeatEntity) {
+            return this.saveAsPassenger(valueOutput);
+        }
+        return super.save(valueOutput);
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        if (this.getVehicle() instanceof SeatEntity) {
+            RemovalReason removalReason = this.getRemovalReason();
+            return removalReason == null || removalReason.shouldSave();
+        }
+        return super.shouldBeSaved();
+    }
+
     // Entity data helpers
     public int getBaseModelVariant() {
         return this.entityData.get(DATA_BASE_MODEL);
@@ -464,6 +517,16 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
         return this.mind.getExperiencePos();
     }
 
+    private static MutableComponent getHurtMessage(DamageSource damageSource) {
+        if (damageSource.getEntity() == null && damageSource.getDirectEntity() == null) {
+            return Component.literal("hurt");
+        } else if (damageSource.getEntity() == null) {
+            return Component.literal("hurt by ").append(damageSource.getDirectEntity().getDisplayName());
+        } else {
+            return Component.literal("hurt by ").append(damageSource.getEntity().getDisplayName());
+        }
+    }
+
     @Override
     protected SoundEvent getHurtSound(DamageSource damageSource) {
         return SoundEvents.VILLAGER_HURT;
@@ -662,11 +725,6 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
     }
 
     @Override
-    protected void updateTrades(@NonNull ServerLevel serverLevel) {
-        // not applicable
-    }
-
-    @Override
     public void tick() {
         super.tick();
 
@@ -694,14 +752,9 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
         this.mind.tick(serverLevel);
     }
 
-    private static MutableComponent getHurtMessage(DamageSource damageSource) {
-        if (damageSource.getEntity() == null && damageSource.getDirectEntity() == null) {
-            return Component.literal("hurt");
-        } else if (damageSource.getEntity() == null) {
-            return Component.literal("hurt by ").append(damageSource.getDirectEntity().getDisplayName());
-        } else {
-            return Component.literal("hurt by ").append(damageSource.getEntity().getDisplayName());
-        }
+    @Override
+    protected void updateTrades(@NonNull ServerLevel serverLevel) {
+        // not applicable
     }
 
     private void sendMessageToNearbyPlayers(ServerLevel serverLevel, Component message) {
@@ -711,41 +764,6 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
             if (player.distanceToSqr(this) <= radiusSq) {
                 player.sendSystemMessage(message);
             }
-        }
-    }
-
-    @Override
-    protected void addAdditionalSaveData(ValueOutput valueOutput) {
-        logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "Saving tourist {} base={} clothing={}", this.uuid, this.baseModelVariant, this.clothingVariantKey);
-        super.addAdditionalSaveData(valueOutput);
-        valueOutput.putInt("BaseModelVariant", this.baseModelVariant);
-        valueOutput.putString("ClothingVariantKey", this.clothingVariantKey);
-        valueOutput.store("CameraModelVariant", CameraModelType.CODEC, this.cameraModel);
-        valueOutput.store("BaseCamera", ItemStack.CODEC, this.baseCamera);
-        valueOutput.store("FlashCamera", ItemStack.CODEC, this.flashCamera);
-        if (!this.shoppingBag.isEmpty()) {
-            valueOutput.store("ShoppingBag", ItemPrice.CODEC.listOf(), List.copyOf(this.shoppingBag));
-        }
-        this.mind.addAdditionalSaveData(valueOutput);
-    }
-
-    @Override
-    protected void readAdditionalSaveData(ValueInput valueInput) {
-        super.readAdditionalSaveData(valueInput);
-        this.setBaseModelVariant(valueInput.getIntOr("BaseModelVariant", this.baseModelVariant));
-        this.setClothingVariant(valueInput.getStringOr("ClothingVariantKey", this.clothingVariantKey));
-        this.cameraModel = valueInput.read("CameraModelVariant", CameraModelType.CODEC).orElse(this.cameraModel);
-        this.baseCamera = valueInput.read("BaseCamera", ItemStack.CODEC).orElse(this.baseCamera);
-        this.flashCamera = valueInput.read("FlashCamera", ItemStack.CODEC).orElse(this.flashCamera);
-        this.shoppingBag = new ArrayList<>(
-                valueInput.read("ShoppingBag", ItemPrice.CODEC.listOf()).orElse(List.of())
-        );
-        logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "Loaded tourist {} base={} clothing={}", this.uuid, this.baseModelVariant, this.clothingVariantKey);
-
-        this.mind.readAdditionalSaveData(valueInput);
-
-        if (this.level() instanceof ServerLevel serverLevel) {
-            this.mind.onEntityLoaded(serverLevel);
         }
     }
 }

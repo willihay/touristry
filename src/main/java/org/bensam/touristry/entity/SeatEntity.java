@@ -8,6 +8,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.bensam.touristry.config.Verbosity;
 
 public class SeatEntity extends Entity {
 
@@ -20,7 +21,7 @@ public class SeatEntity extends Entity {
         super.tick();
 
         if (!this.level().isClientSide() && this.getPassengers().isEmpty()) {
-            //Touristry.LOGGER.info("[SeatEntity] Discarding SeatEntity at {}", this.position());
+            TouristEntity.logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "[SeatEntity] Discarding SeatEntity at {}", this.position());
             this.discard();
         }
     }
@@ -46,7 +47,6 @@ public class SeatEntity extends Entity {
 
     @Override
     public boolean shouldBeSaved() {
-        //return super.shouldBeSaved();
-        return false;
+        return false; // seat entity should be recreated when world reloads
     }
 }
