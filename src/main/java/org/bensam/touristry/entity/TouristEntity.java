@@ -426,7 +426,7 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
             this.playSound(soundEvent);
         }
 
-        logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, message.getString());
+        logActivity(review.result().getLogLevel(), message.getString());
     }
 
     public void clearHeldItem() {

@@ -44,19 +44,19 @@ public class LodgingExperienceGoal extends LookAtTargetPosGoal {
 
         if (this.goalType == GoalType.SLEEP) {
             if (this.startedSleeping) {
-                TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Sleeping in {} at {}",
+                TouristEntity.logActivity(Verbosity.MINOR_EVENTS, "[{}] Sleeping in {} at {}",
                         this.getClass().getSimpleName(),
                         this.targetName,
                         this.targetPos.toShortString());
             } else {
-                TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Sleeping in {} at {} after looking around for {} ticks",
+                TouristEntity.logActivity(Verbosity.MINOR_EVENTS, "[{}] Sleeping in {} at {} after looking around for {} ticks",
                         this.getClass().getSimpleName(),
                         this.targetName,
                         this.targetPos.toShortString(),
                         this.durationTicks);
             }
         } else if (this.goalType == GoalType.PAY) {
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Paying for stay at {} for {} ticks",
+            TouristEntity.logActivity(Verbosity.MINOR_EVENTS, "[{}] Paying for stay at {} for {} ticks",
                     this.getClass().getSimpleName(),
                     this.targetName,
                     this.durationTicks);

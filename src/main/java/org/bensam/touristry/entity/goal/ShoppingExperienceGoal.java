@@ -57,7 +57,7 @@ public class ShoppingExperienceGoal extends LookAtTargetPosGoal {
                     experienceName = experience.getDisplayName();
                 }
             }
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Paying for {} items at {} for {} ticks",
+            TouristEntity.logActivity(Verbosity.MINOR_EVENTS, "[{}] Paying for {} items at {} for {} ticks",
                     this.getClass().getSimpleName(),
                     this.tourist.getShoppingBag().size(),
                     experienceName.getString(),
@@ -73,7 +73,7 @@ public class ShoppingExperienceGoal extends LookAtTargetPosGoal {
             if (visit != null) {
                 allowance = visit.budgetRemaining();
             }
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Shopping at target with a budget of {} for {} ticks",
+            TouristEntity.logActivity(Verbosity.MINOR_EVENTS, "[{}] Shopping at target with a budget of {} for {} ticks",
                     this.getClass().getSimpleName(),
                     allowance,
                     this.durationAtTarget);

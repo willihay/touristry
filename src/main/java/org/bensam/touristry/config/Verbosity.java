@@ -7,6 +7,7 @@ public enum Verbosity {
     ERRORS,
     GAMEPLAY_WARNINGS,
     MAJOR_EVENTS,
+    MINOR_EVENTS,
     LEVEL_2_DIAGNOSTICS,
     LEVEL_1_DIAGNOSTICS;
 

@@ -670,7 +670,7 @@ public class TourismManager {
 
         BlockPos spawnPoint = (requestedSpawnPoint != null) ? requestedSpawnPoint : getSpawnPoint(serverLevel, blockEntity.getBlockPos(), tourist);
         if (spawnPoint == null) {
-            logActivity(Verbosity.GAMEPLAY_WARNINGS,
+            logActivity(Verbosity.MAJOR_EVENTS,
                     "No safe spawn point found for {} at {}",
                     ((Nameable) blockEntity).getPlainTextName(),
                     blockEntity.getBlockPos()

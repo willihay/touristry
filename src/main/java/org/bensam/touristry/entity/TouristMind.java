@@ -468,7 +468,7 @@ public final class TouristMind {
                 beaconBlockEntity = TourismManager.findClosestBeaconEntity(this.tourist.blockPosition());
                 if (beaconBlockEntity != null) {
                     this.beaconPos = beaconBlockEntity.getBlockPos();
-                    TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[TouristMind] Set beacon position to {}", this.beaconPos.toShortString());
+                    TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[TouristMind] Set new beacon position to {}", this.beaconPos.toShortString());
                 } else {
                     TouristEntity.logActivity(Verbosity.GAMEPLAY_WARNINGS, "[TouristMind] Cannot transition to {} - no beacon available", newState);
                     this.transitionTo(TouristState.WANDERING_WORLD); // fallback
@@ -503,9 +503,9 @@ public final class TouristMind {
 
         String stateForLogging = this.getStateForLogging(newState);
         if (this.state == newState) {
-            TouristEntity.logActivity(Verbosity.MAJOR_EVENTS, "[TouristMind] Re-entering state {}", stateForLogging);
+            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[TouristMind] Re-entering state {}", stateForLogging);
         } else {
-            TouristEntity.logActivity(Verbosity.MAJOR_EVENTS, "[TouristMind] Transitioning state to {}", stateForLogging);
+            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[TouristMind] Transitioning state to {}", stateForLogging);
         }
 
         this.state = newState;
@@ -1717,10 +1717,10 @@ public final class TouristMind {
             case ARRIVED, GOOD, GREAT -> {
                 this.goodExperiencesToday++;
                 VisitResult modifiedResult = this.goodExperiencesToday % 3 == 0 ? VisitResult.GREAT : result;
-                yield modifiedResult.moodDelta() * (1.0 - positiveNormalized) * (1.0 + 0.5 * negativeNormalized);
+                yield modifiedResult.getMoodDelta() * (1.0 - positiveNormalized) * (1.0 + 0.5 * negativeNormalized);
             }
             case UNFAVORABLE, FAILED_SPAWN, LOST, CLOSED_EARLY, UNAFFORDABLE, PAYMENT_FAILED, HURT_EN_ROUTE, HURT_ON_PREMISES, KILLED_EN_ROUTE, KILLED_ON_PREMISES ->
-                    result.moodDelta() * (0.75 + 0.5 * positiveNormalized);
+                    result.getMoodDelta() * (0.75 + 0.5 * positiveNormalized);
         };
 
         this.mood = Mth.clamp(this.mood + change, MIN_MOOD, MAX_MOOD);

@@ -89,7 +89,7 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
             actions.add("at target");
         }
 
-        TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Tourist is {} at {} for {} ticks (starting at tick {})",
+        TouristEntity.logActivity(Verbosity.MINOR_EVENTS, "[{}] Tourist is {} at {} for {} ticks (starting at tick {})",
                 this.getClass().getSimpleName(),
                 String.join(", ", actions),
                 this.actionPos.toShortString(),
