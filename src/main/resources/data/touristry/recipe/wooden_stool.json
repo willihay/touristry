@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S S",
+    "BGB",
+    "S S"
+  ],
+  "key": {
+    "S": "minecraft:stick",
+    "G": "minecraft:string",
+    "B": "minecraft:bamboo"
+  },
+  "result": {
+    "id": "touristry:wooden_stool"
+  }
+}

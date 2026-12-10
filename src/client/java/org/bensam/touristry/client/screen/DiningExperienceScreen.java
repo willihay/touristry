@@ -5,11 +5,10 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import org.bensam.touristry.ModBlocks;
-import org.bensam.touristry.ModItems;
 import org.bensam.touristry.client.screen.tabs.ItemPricingTab;
 import org.bensam.touristry.client.screen.tabs.PantryTargetsTab;
+import org.bensam.touristry.client.screen.tabs.SeatTargetsTab;
 import org.bensam.touristry.client.screen.tabs.StatusTab;
-import org.bensam.touristry.client.screen.tabs.TargetsTab;
 import org.bensam.touristry.menu.DiningExperienceMenu;
 
 import java.util.List;
@@ -30,7 +29,7 @@ public class DiningExperienceScreen extends AbstractTabbedExperienceScreen<Dinin
                 new StatusTab<>(null, DiningExperienceMenu.Tab.STATUS, ModBlocks.DINING_EXPERIENCE.get().asItem()),
                 new PantryTargetsTab<>(PANTRY_TAB_TITLE, DiningExperienceMenu.Tab.PANTRY, Blocks.CHEST.asItem(), true, PANTRY_TARGET_NAME_EDITBOX_LABEL, false),
                 new ItemPricingTab<>(MENU_TAB_TITLE, DiningExperienceMenu.Tab.MENU, Items.EMERALD, MENU_IMPORT_TOOLTIP),
-                new TargetsTab<>(SEATING_TAB_TITLE, DiningExperienceMenu.Tab.SEATING, ModBlocks.WOODEN_STOOL.get().asItem(), true, SEATING_TARGET_NAME_EDITBOX_LABEL, true)
+                new SeatTargetsTab<>(SEATING_TAB_TITLE, DiningExperienceMenu.Tab.SEATING, ModBlocks.WOODEN_STOOL.get().asItem(), true, SEATING_TARGET_NAME_EDITBOX_LABEL, true)
         ));
         this.imageWidth = BG_SCREEN_WIDTH;
     }

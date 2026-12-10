@@ -9,6 +9,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -16,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 
 public class SeatBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<SeatBlock> CODEC = simpleCodec(SeatBlock::new);
+    public static final BooleanProperty OCCUPIED = BlockStateProperties.OCCUPIED;
     private static final VoxelShape SHAPE = Shapes.or(
             Block.column(16.0, 6.0, 8.0),
             Shapes.rotateHorizontal(Block.box(0.0, 0.0, 0.0, 2.0, 8.0, 2.0))
@@ -25,7 +28,10 @@ public class SeatBlock extends HorizontalDirectionalBlock {
     public SeatBlock(Properties properties)
     {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+        this.registerDefaultState(this.stateDefinition.any()
+                .setValue(FACING, Direction.NORTH)
+                .setValue(OCCUPIED, false)
+        );
     }
 
     @Override
@@ -35,7 +41,7 @@ public class SeatBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, OCCUPIED);
     }
 
     @Override

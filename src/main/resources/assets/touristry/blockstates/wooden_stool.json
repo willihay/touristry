@@ -1,8 +1,12 @@
 {
   "variants": {
-    "facing=north": { "model": "touristry:block/wooden_stool" },
-    "facing=south": { "model": "touristry:block/wooden_stool", "y": 180 },
-    "facing=west":  { "model": "touristry:block/wooden_stool", "y": 270 },
-    "facing=east":  { "model": "touristry:block/wooden_stool", "y": 90 }
+    "facing=north,occupied=false": { "model": "touristry:block/wooden_stool" },
+    "facing=north,occupied=true": { "model": "touristry:block/wooden_stool" },
+    "facing=south,occupied=false": { "model": "touristry:block/wooden_stool", "y": 180 },
+    "facing=south,occupied=true": { "model": "touristry:block/wooden_stool", "y": 180 },
+    "facing=west,occupied=false":  { "model": "touristry:block/wooden_stool", "y": 270 },
+    "facing=west,occupied=true":  { "model": "touristry:block/wooden_stool", "y": 270 },
+    "facing=east,occupied=false":  { "model": "touristry:block/wooden_stool", "y": 90 },
+    "facing=east,occupied=true":  { "model": "touristry:block/wooden_stool", "y": 90 }
   }
 }

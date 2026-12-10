@@ -1,6 +1,7 @@
 package org.bensam.touristry.client.screen.tabs;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ImageButton;
@@ -91,6 +92,7 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
     private static final int TARGET_DETAIL_LABEL_X = 125;
     private static final int TARGET_DETAIL_LABEL_LINE1_Y = 46;
     private static final int TARGET_DETAIL_LABEL_LINE2_Y = 57;
+    private static final int TARGET_DETAIL_LABEL_LINE3_Y = 68;
     private static final int TARGET_REMOVE_BUTTON_X = -20;
     private static final int TARGET_REMOVE_BUTTON_Y = 45;
     private static final int TARGET_ORDERED_LABEL_X = 125;
@@ -515,7 +517,7 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
 
     // Render methods
     protected int getTargetDisplayNameColor(TargetView target) {
-        return ARGB_SCROLLBOX_BUTTON_TEXT_COLOR;
+        return this instanceof ReservationTargetsTab && target.hasReservation() ? getOpaqueARGBColor(ChatFormatting.YELLOW.getColor()) : ARGB_SCROLLBOX_BUTTON_TEXT_COLOR;
     }
 
     @Override
@@ -596,6 +598,30 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
                     AbstractTabbedExperienceScreen.ARGB_SCREEN_TEXT_COLOR,
                     false
             );
+
+            if (this instanceof ReservationTargetsTab reservationTargetsTab) {
+                Component reservationStatus = targetView.hasReservation()
+                        ? Component.translatable("screen.touristry.tourist_block.target.details.reserved")
+                        .withStyle(ChatFormatting.YELLOW)
+                        : Component.translatable("screen.touristry.tourist_block.target.details.unreserved")
+                        .withStyle(ChatFormatting.WHITE);
+
+
+                Component occupiedStatus = reservationTargetsTab.isTargetOccupied(targetView.pos())
+                        ? Component.translatable("screen.touristry.tourist_block.target.details.occupied")
+                        .withStyle(ChatFormatting.GREEN)
+                        : Component.translatable("screen.touristry.tourist_block.target.details.vacant")
+                        .withStyle(ChatFormatting.WHITE);
+
+                guiGraphics.drawString(
+                        screen.getFont(),
+                        Component.translatable("screen.touristry.tourist_block.target.details.reservation", reservationStatus, occupiedStatus),
+                        TARGET_DETAIL_LABEL_X,
+                        TARGET_DETAIL_LABEL_LINE3_Y,
+                        AbstractTabbedExperienceScreen.ARGB_SCREEN_TEXT_COLOR,
+                        false
+                );
+            }
         }
 
         if (this.showVisitOrderToggle) {

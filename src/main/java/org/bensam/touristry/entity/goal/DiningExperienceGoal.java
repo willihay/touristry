@@ -6,7 +6,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
-import org.bensam.touristry.ModEntities;
+import net.minecraft.world.level.block.state.BlockState;
 import org.bensam.touristry.ModSounds;
 import org.bensam.touristry.block.SeatBlock;
 import org.bensam.touristry.block.entity.AbstractExperienceBlockEntity;
@@ -104,8 +104,9 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
         }
 
         if (this.isEatingHere) {
-            if (serverLevel.getBlockState(this.actionPos).getBlock() instanceof SeatBlock) {
-                this.sit(serverLevel);
+            BlockState blockState = serverLevel.getBlockState(this.actionPos);
+            if (blockState.getBlock() instanceof SeatBlock) {
+                this.sit(serverLevel, blockState);
             } else {
                 TouristEntity.logActivity(Verbosity.GAMEPLAY_WARNINGS, "[{}] No seat found where expected at {}",
                         this.getClass().getSimpleName(),
@@ -300,18 +301,13 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
         }
     }
 
-    private void sit(ServerLevel serverLevel) {
-        SeatEntity seat = new SeatEntity(ModEntities.SEAT.get(), serverLevel);
-        seat.setPos(
-                this.actionPos.getX() + 0.5,
-                this.actionPos.getY() + 0.05,
-                this.actionPos.getZ() + 0.5
-        );
-
+    private void sit(ServerLevel serverLevel, BlockState blockState) {
+        SeatEntity seat = SeatEntity.create(serverLevel, this.actionPos);
         this.tourist.snapTo(seat.position());
 
         if (serverLevel.addFreshEntity(seat) && this.tourist.startRiding(seat)) {
             this.seat = seat;
+            serverLevel.setBlockAndUpdate(this.actionPos, blockState.setValue(SeatBlock.OCCUPIED, true));
             TouristEntity.logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "[{}] Tourist sitting at seat",
                     this.getClass().getSimpleName());
         } else {
@@ -324,6 +320,11 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
     private void stand() {
         if (this.seat != null && this.tourist.getVehicle() == this.seat) {
             this.tourist.stopRiding();
+            ServerLevel serverLevel = getServerLevel(this.tourist);
+            BlockState blockState = serverLevel.getBlockState(this.actionPos);
+            if (blockState.getBlock() instanceof SeatBlock) {
+                serverLevel.setBlockAndUpdate(this.actionPos, blockState.setValue(SeatBlock.OCCUPIED, false));
+            }
             TouristEntity.logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "[{}] Tourist stopped sitting",
                     this.getClass().getSimpleName());
         }
