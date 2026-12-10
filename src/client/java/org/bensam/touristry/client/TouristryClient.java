@@ -1,8 +1,11 @@
 package org.bensam.touristry.client;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import org.bensam.touristry.ModBlocks;
 import org.bensam.touristry.ModEntities;
 import org.bensam.touristry.ModMenus;
 import org.bensam.touristry.client.config.ModClientConfigManager;
@@ -44,5 +47,8 @@ public class TouristryClient implements ClientModInitializer {
 		EntityRenderers.register(ModEntities.SEAT.get(), SeatRenderer::new);
 		EntityRenderers.register(ModEntities.TOURIST.get(), TouristRenderer::new);
 		ExperienceTargetOverlayRenderer.initialize();
+
+        // Register render layers.
+        BlockRenderLayerMap.putBlock(ModBlocks.WOODEN_STOOL.get(), ChunkSectionLayer.CUTOUT); // use a non-default render layer to support the transparent seat pixels
 	}
 }
