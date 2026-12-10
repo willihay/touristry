@@ -89,7 +89,7 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
             // Calculate the table position to look at, assuming the target is a seat.
             BlockState seatState = serverLevel.getBlockState(target.pos());
             if (seatState.getBlock() instanceof SeatBlock) {
-                Direction lookDirection = seatState.getValue(SeatBlock.FACING).getOpposite();
+                Direction lookDirection = seatState.getValue(SeatBlock.FACING);
                 lookAtPos = target.pos().relative(lookDirection, 2).above();
             }
             ticksAtBlock = tourist.getRandom().nextIntBetweenInclusive(MIN_TICKS_EATING_FOOD, MAX_TICKS_EATING_FOOD);
