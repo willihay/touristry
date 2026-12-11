@@ -1,35 +1,46 @@
 package org.bensam.touristry.entity.goal;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.phys.Vec3;
 import org.bensam.touristry.config.Verbosity;
 import org.bensam.touristry.entity.TouristEntity;
 
 import java.util.EnumSet;
 
-public class LookAtTargetPosGoal extends Goal {
+public class LookAtTargetGoal extends Goal {
+    private static final int DEFAULT_MIN_LOOK_CHANGE_TICKS = 30;
+    private static final int DEFAULT_MAX_LOOK_CHANGE_TICKS = 70;
 
     private final TouristEntity tourist;
-    private final BlockPos targetPos;
-    private final boolean alwaysLookAtTarget;
+    private final boolean canCrouch;
     private final boolean canUseCamera;
     private final int initialGazeTicks;
+
+    private Vec3 lookAt;
+    private boolean keepFocusClose;
     private int tickCount;
     private int ticksUntilNextLookChange;
     private boolean hasTakenPicture;
-    private double lookUpOffset;
     private double xVariation;
     private double yVariation;
     private double zVariation;
 
-    public LookAtTargetPosGoal(TouristEntity tourist, BlockPos targetPos, boolean alwaysLookAtTarget, boolean canUseCamera) {
+    public LookAtTargetGoal(TouristEntity tourist, Vec3 lookAt, boolean keepFocusClose, boolean canCrouch, boolean canUseCamera) {
         this.tourist = tourist;
-        this.targetPos = targetPos;
-        this.alwaysLookAtTarget = alwaysLookAtTarget;
+        this.lookAt = lookAt;
+        //this.lookAtYaw = calculateYaw(tourist.position(), lookAt);
+        this.keepFocusClose = keepFocusClose;
+        this.canCrouch = canCrouch;
         this.canUseCamera = canUseCamera;
         this.initialGazeTicks = this.adjustedTickDelay(30 + this.tourist.getRandom().nextInt(20));
         this.setFlags(EnumSet.of(Goal.Flag.LOOK));
+    }
+
+    public static float calculateYaw(Vec3 from, Vec3 to) {
+        double deltaX = to.x() - from.x();
+        double deltaZ = to.z() - from.z();
+        return (float) Math.toDegrees(Math.atan2(-deltaX, deltaZ));
     }
 
     @Override
@@ -37,12 +48,20 @@ public class LookAtTargetPosGoal extends Goal {
         return this.tourist.isAtExperienceTarget();
     }
 
+    public void setKeepFocusClose(boolean keepFocusClose) {
+        this.keepFocusClose = keepFocusClose;
+    }
+
+    public void setLookAt(Vec3 lookAt) {
+        this.lookAt = lookAt;
+    }
+
     @Override
     public void start() {
         this.tickCount = 0;
         TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Starting to look at target at {}",
                 this.getClass().getSimpleName(),
-                this.targetPos.toShortString()
+                this.lookAt
         );
     }
 
@@ -57,9 +76,9 @@ public class LookAtTargetPosGoal extends Goal {
         this.tickCount++;
 
         // Vary the look behavior to appear more natural:
-        // 1. Initial focused gaze at target (first 2 seconds, approximately)
-        // 2. Look up/around briefly (every 1-2 seconds)
-        // 3. Add slight random variations when looking at target
+        // 1. Initially, focus gaze on target.
+        // 2. Then, start looking up/around occasionally.
+        // 3. Add slight random variations when looking at target.
         // Also, if allowed, occasionally hold camera and "take pictures", and crouch as needed to look at targets below.
         
         if (this.tickCount <= this.initialGazeTicks) {
@@ -82,14 +101,7 @@ public class LookAtTargetPosGoal extends Goal {
                 this.hasTakenPicture = true;
             }
 
-            boolean almostReadyToChangeGaze = (this.ticksUntilNextLookChange / 10) == 0;
-            if (almostReadyToChangeGaze && !this.alwaysLookAtTarget && !this.tourist.isUsingCamera()) {
-                // Look up from target.
-                this.lookAtTarget(0, lookUpOffset, 0);
-            } else {
-                // Look at target with slight random variations.
-                this.lookAtTarget(xVariation, yVariation, zVariation);
-            }
+            this.lookAtTarget(this.xVariation, this.yVariation, this.zVariation);
         }
     }
 
@@ -97,36 +109,48 @@ public class LookAtTargetPosGoal extends Goal {
         RandomSource random = this.tourist.getRandom();
 
         // Determine if tourist is going to use (or continue using) camera.
-        boolean usingCamera = !this.tourist.isSleeping() && !this.tourist.isEating() && this.canUseCamera && random.nextDouble() < 0.25;
+        boolean usingCamera = this.canUseCamera && !this.tourist.isSleeping() && !this.tourist.isEating() && random.nextDouble() < 0.25;
         this.tourist.setUsingCamera(usingCamera);
 
         // Calculate look offsets.
-        this.lookUpOffset = 0.5 + random.nextDouble(); // Look 0.5 to 1.5 blocks up
-        this.xVariation = (random.nextDouble() - 0.5) * 0.8; // -0.4 to +0.4
-        this.yVariation = random.nextDouble() * 0.5; // 0 to +0.5
-        this.zVariation = (random.nextDouble() - 0.5) * 0.8; // -0.4 to +0.4
+        double multiplier = 1;
+        if (this.keepFocusClose) {
+            multiplier = 0.8;
+        }
+
+        this.xVariation = (random.nextDouble() - 0.5) * multiplier; // -0.5 to +0.5
+        this.yVariation = (random.nextDouble() - 0.2) * 0.5 * multiplier; // -0.1 to +0.4
+        this.zVariation = (random.nextDouble() - 0.5) * multiplier; // -0.5 to +0.5
         if (usingCamera && random.nextDouble() < 0.25) {
-            this.yVariation += 0.5 + (random.nextDouble() * 2.0); // occasionally add 0.5 to 2 blocks up
+            this.yVariation += (0.5 + (random.nextDouble() * 2.0)) * multiplier; // occasionally add 0.5 to 2 blocks up
         }
 
         // Determine if tourist will be crouching to get a closer look at a target below them.
-        this.tourist.setCrouching(this.targetPos.getY() + 0.75 + this.yVariation < this.tourist.blockPosition().getY());
+        if (this.canCrouch) {
+            this.tourist.setCrouching((this.lookAt.y + 0.25 + this.yVariation) < this.tourist.blockPosition().getY());
+        }
 
         // Determine ticks before next change.
         if (this.tourist.isSleeping()) {
-            this.ticksUntilNextLookChange = this.adjustedTickDelay(100 + random.nextInt(700)); // 5 to 40 seconds
+            this.ticksUntilNextLookChange = this.adjustedTickDelay(random.nextIntBetweenInclusive(100, 800)); // 5 to 40 seconds
         } else if (usingCamera) {
-            this.ticksUntilNextLookChange = this.adjustedTickDelay(60 + random.nextInt(60)); // 3 to 6 seconds
+            this.ticksUntilNextLookChange = this.adjustedTickDelay(random.nextIntBetweenInclusive(60, 120)); // 3 to 6 seconds
         } else {
-            this.ticksUntilNextLookChange = this.adjustedTickDelay(20 + random.nextInt(20)); // 1 to 2 seconds
+            int minTicks = DEFAULT_MIN_LOOK_CHANGE_TICKS;
+            int maxTicks = DEFAULT_MAX_LOOK_CHANGE_TICKS;
+            if (random.nextDouble() < 0.2) {
+                minTicks *= 4;
+                maxTicks *= 3;
+            }
+            this.ticksUntilNextLookChange = this.adjustedTickDelay(random.nextIntBetweenInclusive(minTicks, maxTicks));
         }
     }
 
     private void lookAtTarget(double xOffset, double yOffset, double zOffset) {
         this.tourist.getLookControl().setLookAt(
-            this.targetPos.getX() + 0.5 + xOffset,
-            this.targetPos.getY() + 0.5 + yOffset,
-            this.targetPos.getZ() + 0.5 + zOffset
+            this.lookAt.x + xOffset,
+            this.lookAt.y + yOffset,
+            this.lookAt.z + zOffset
         );
     }
 }

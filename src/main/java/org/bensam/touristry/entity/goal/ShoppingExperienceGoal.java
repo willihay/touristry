@@ -7,6 +7,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.bensam.touristry.ModSounds;
 import org.bensam.touristry.block.entity.AbstractExperienceBlockEntity;
 import org.bensam.touristry.block.entity.ShoppingExperienceBlockEntity;
@@ -21,7 +22,7 @@ import org.bensam.touristry.tourism.experience.TouristExperience;
 
 import java.util.*;
 
-public class ShoppingExperienceGoal extends LookAtTargetPosGoal {
+public class ShoppingExperienceGoal extends LookAtTargetGoal {
     private static final float CHANCE_TO_WANT_RANDOM_ITEM = 0.1F;
 
     private final TouristEntity tourist;
@@ -33,7 +34,7 @@ public class ShoppingExperienceGoal extends LookAtTargetPosGoal {
     private int tickCount;
 
     public ShoppingExperienceGoal(TouristEntity tourist, BlockPos shoppingExperiencePos, BlockPos targetPos, int startingTickCount, int timeAtTarget, boolean isPurchaseCounter) {
-        super(tourist, targetPos, true, false);
+        super(tourist, Vec3.atCenterOf(targetPos), true, true, false);
         this.tourist = tourist;
         this.shoppingExperiencePos = shoppingExperiencePos;
         this.targetPos = targetPos;
@@ -73,7 +74,7 @@ public class ShoppingExperienceGoal extends LookAtTargetPosGoal {
             if (visit != null) {
                 allowance = visit.budgetRemaining();
             }
-            TouristEntity.logActivity(Verbosity.MINOR_EVENTS, "[{}] Shopping at target with a budget of {} for {} ticks",
+            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Shopping at target with a budget of {} for {} ticks",
                     this.getClass().getSimpleName(),
                     allowance,
                     this.durationAtTarget);

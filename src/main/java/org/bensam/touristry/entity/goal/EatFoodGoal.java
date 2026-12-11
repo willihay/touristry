@@ -19,8 +19,9 @@ public class EatFoodGoal extends Goal {
     public boolean canUse() {
         return (this.tourist.getMind().isReadyToEatAtRestaurant()
                 || (this.tourist.getMind().isHungry()
-                    && this.tourist.getRandom().nextDouble() < 0.02
-                    && this.tourist.getMind().canEatNow()))
+                    && (this.tourist.getMind().getState().isWandering() || this.tourist.getMind().getState().isTraveling())
+                    && this.tourist.getRandom().nextDouble() < 0.02))
+                && this.tourist.getMind().canEatNow()
                 && this.tourist.hasFood();
     }
 

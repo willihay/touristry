@@ -1,17 +1,18 @@
 package org.bensam.touristry.entity.goal;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import org.bensam.touristry.config.Verbosity;
 import org.bensam.touristry.entity.TouristEntity;
 
-public class SightseeingExperienceGoal extends LookAtTargetPosGoal {
+public class SightseeingExperienceGoal extends LookAtTargetGoal {
     private final TouristEntity tourist;
     private final int durationAtTarget;
     private int tickCount;
     private final int adjustedTimeAtTarget;
 
     public SightseeingExperienceGoal(TouristEntity tourist, BlockPos targetPos, int startingTickCount, int timeAtTarget) {
-        super(tourist, targetPos, false, true);
+        super(tourist, Vec3.atCenterOf(targetPos), false, true, true);
         this.tourist = tourist;
         this.tickCount = this.adjustedTickDelay(startingTickCount);
         this.adjustedTimeAtTarget = this.adjustedTickDelay(timeAtTarget);
@@ -22,7 +23,7 @@ public class SightseeingExperienceGoal extends LookAtTargetPosGoal {
     public void start() {
         super.start();
 
-        TouristEntity.logActivity(Verbosity.MINOR_EVENTS, "[{}] Starting sightseeing at target for {} ticks",
+        TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Starting sightseeing at target for {} ticks",
                 this.getClass().getSimpleName(),
                 this.durationAtTarget);
     }

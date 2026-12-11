@@ -7,6 +7,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.bensam.touristry.ModSounds;
 import org.bensam.touristry.block.SeatBlock;
 import org.bensam.touristry.block.entity.AbstractExperienceBlockEntity;
@@ -23,7 +24,7 @@ import org.bensam.touristry.tourism.experience.ItemPrice;
 
 import java.util.*;
 
-public class DiningExperienceGoal extends LookAtTargetPosGoal {
+public class DiningExperienceGoal extends LookAtTargetGoal {
     private static final boolean ALLOW_MULTIPLE_PURCHASE_OF_SAME_MENU_ITEM = true;
 
     private final TouristEntity tourist;
@@ -34,6 +35,7 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
     private final boolean isOrderingHere;
     private final boolean isEatingHere;
     private final boolean isPayingHere;
+    private final boolean isLingeringHere;
 
     private SeatEntity seat;
     private int adjustedTimeAtTarget;
@@ -45,14 +47,14 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
             TouristEntity tourist,
             BlockPos diningExperiencePos,
             BlockPos actionPos,
-            BlockPos lookAtPos,
+            Vec3 lookAtPos,
             int startingTickCount,
             int timeAtTarget,
             boolean isOrderingHere,
             boolean isEatingHere,
             boolean isPayingHere
     ) {
-        super(tourist, lookAtPos, true, false);
+        super(tourist, lookAtPos, false, !isEatingHere, true);
         this.tourist = tourist;
         this.diningExperiencePos = diningExperiencePos;
         this.actionPos = actionPos;
@@ -63,6 +65,7 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
         this.isOrderingHere = isOrderingHere;
         this.isEatingHere = isEatingHere;
         this.isPayingHere = isPayingHere;
+        this.isLingeringHere = isEatingHere && tourist.getMind().wantsToLingerAtExperience();
     }
 
     @Override
@@ -87,6 +90,9 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
         }
         if (actions.isEmpty()) {
             actions.add("at target");
+        }
+        if (this.isLingeringHere) {
+            actions.add("and will linger");
         }
 
         TouristEntity.logActivity(Verbosity.MINOR_EVENTS, "[{}] Tourist is {} at {} for {} ticks (starting at tick {})",
@@ -149,7 +155,9 @@ public class DiningExperienceGoal extends LookAtTargetPosGoal {
                             this.nextEatTick = this.getNextEatTick(80, 160);
                         } else {
                             this.nextEatTick = Integer.MAX_VALUE;
-                            this.adjustedTimeAtTarget = Math.min(this.adjustedTimeAtTarget, this.tickCount + this.adjustedTickDelay(100));
+                            if (!this.isLingeringHere) {
+                                this.adjustedTimeAtTarget = Math.min(this.adjustedTimeAtTarget, this.tickCount + this.adjustedTickDelay(100));
+                            }
                         }
                     }
                 }

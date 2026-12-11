@@ -1199,8 +1199,7 @@ public final class TouristMind {
 
     public boolean canEatNow() {
         return !this.tourist.isUsingCamera()
-                && !this.tourist.isWaving()
-                && (this.state.isWandering() || this.state.isTraveling());
+                && !this.tourist.isWaving();
     }
 
     private void clearBeaconSession() {
@@ -1725,6 +1724,14 @@ public final class TouristMind {
 
         this.mood = Mth.clamp(this.mood + change, MIN_MOOD, MAX_MOOD);
         this.tourist.setUnhappyCounter(this.mood < 0 ? 1 : 0);
+    }
+
+    public boolean wantsSeatAtDiningExperience() {
+        return this.random().nextFloat() < 0.8F;
+    }
+
+    public boolean wantsToLingerAtExperience() {
+        return this.random().nextFloat() < 0.2F;
     }
     //endregion
 }

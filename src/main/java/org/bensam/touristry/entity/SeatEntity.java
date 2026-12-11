@@ -15,25 +15,23 @@ import org.bensam.touristry.block.SeatBlock;
 import org.bensam.touristry.config.Verbosity;
 
 public class SeatEntity extends Entity {
-    private BlockPos seatPos;
+    private BlockPos seatBlockPos;
 
     public SeatEntity(EntityType<?> entityType, Level level) {
         super(entityType, level);
     }
 
     public static SeatEntity create(Level level, BlockPos seatBlockPos) {
-        return create(level, seatBlockPos, seatBlockPos.getX() + 0.5, seatBlockPos.getY(), seatBlockPos.getZ() + 0.5);
-    }
+        BlockState blockState = level.getBlockState(seatBlockPos);
 
-    public static SeatEntity create(Level level, BlockPos seatBlockPos, double x, double y, double z) {
+        if (!(blockState.getBlock() instanceof SeatBlock seatBlock)) {
+            throw new IllegalArgumentException("Expected SeatBlock at " + seatBlockPos);
+        }
+
         SeatEntity seat = new SeatEntity(ModEntities.SEAT.get(), level);
-        seat.seatPos = seatBlockPos;
-        seat.setPos(x, y, z);
+        seat.seatBlockPos = seatBlockPos;
+        seat.setPos(seatBlock.getSittingPos(blockState, seatBlockPos));
         return seat;
-    }
-
-    public void setSeatBlockPos(BlockPos seatPos) {
-        this.seatPos = seatPos;
     }
 
     @Override
@@ -41,9 +39,9 @@ public class SeatEntity extends Entity {
         super.tick();
 
         if (!this.level().isClientSide() && this.getPassengers().isEmpty()) {
-            BlockState blockState = this.level().getBlockState(this.seatPos);
+            BlockState blockState = this.level().getBlockState(this.seatBlockPos);
             if (blockState.getBlock() instanceof SeatBlock) {
-                this.level().setBlockAndUpdate(this.seatPos, blockState.setValue(SeatBlock.OCCUPIED, false));
+                this.level().setBlockAndUpdate(this.seatBlockPos, blockState.setValue(SeatBlock.OCCUPIED, false));
             }
 
             TouristEntity.logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "[SeatEntity] Discarding SeatEntity at {}", this.position());

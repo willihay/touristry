@@ -3,6 +3,7 @@ package org.bensam.touristry.entity.goal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.bensam.touristry.block.entity.LodgingExperienceBlockEntity;
 import org.bensam.touristry.config.Verbosity;
 import org.bensam.touristry.entity.TouristEntity;
@@ -10,7 +11,7 @@ import org.bensam.touristry.tourism.TourismManager;
 import org.bensam.touristry.tourism.VisitResult;
 import org.bensam.touristry.tourism.experience.ExperienceVisit;
 
-public class LodgingExperienceGoal extends LookAtTargetPosGoal {
+public class LodgingExperienceGoal extends LookAtTargetGoal {
     private final GoalType goalType;
     private final TouristEntity tourist;
     private final BlockPos targetPos;
@@ -22,7 +23,7 @@ public class LodgingExperienceGoal extends LookAtTargetPosGoal {
     private String targetName;
 
     public LodgingExperienceGoal(TouristEntity tourist, GoalType goalType, BlockPos targetPos, int startingTickCount, int timeAtTarget) {
-        super(tourist, targetPos, false, true);
+        super(tourist, Vec3.atCenterOf(targetPos), false, true, true);
         this.goalType = goalType;
         this.tourist = tourist;
         this.targetPos = targetPos;
@@ -79,6 +80,7 @@ public class LodgingExperienceGoal extends LookAtTargetPosGoal {
                 if (!this.tourist.isSleeping()) {
                     if (!this.startedSleeping) {
                         this.tourist.startSleeping(this.targetPos);
+                        this.setLookAt(Vec3.atCenterOf(this.targetPos.above(2)));
                         this.tourist.getMind().setSleepTime(serverLevel.getDayTime());
                         this.startedSleeping = true;
                         TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Started sleeping in {} at {}",

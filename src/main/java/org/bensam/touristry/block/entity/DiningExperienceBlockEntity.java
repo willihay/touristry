@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import org.bensam.touristry.ModBlockEntities;
 import org.bensam.touristry.ModComponents;
 import org.bensam.touristry.block.AbstractExperienceBlock;
@@ -78,7 +79,7 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
 
     @Override
     public @Nullable Goal createGoalForTarget(TouristEntity tourist, ServerLevel serverLevel, ExperienceTarget target) {
-        BlockPos lookAtPos = target.pos();
+        Vec3 lookAtPos = Vec3.atCenterOf(target.pos());
         int ticksAtBlock = 0;
         boolean isOrderingHere = tourist.getShoppingBag().isEmpty();
         boolean isPayingHere = target.pos().equals(this.getBlockPos());
@@ -90,7 +91,7 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
             BlockState seatState = serverLevel.getBlockState(target.pos());
             if (seatState.getBlock() instanceof SeatBlock) {
                 Direction lookDirection = seatState.getValue(SeatBlock.FACING);
-                lookAtPos = target.pos().relative(lookDirection, 2).above();
+                lookAtPos = Vec3.atCenterOf(target.pos().relative(lookDirection).above());
             }
             ticksAtBlock = tourist.getRandom().nextIntBetweenInclusive(MIN_TICKS_EATING_FOOD, MAX_TICKS_EATING_FOOD);
         } else if (isOrderingHere) {
@@ -224,18 +225,18 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
             return Collections.emptyList();
         }
 
+        List<ExperienceTarget> targetList = new ArrayList<>();
         this.pruneInvalidTargets(serverLevel);
 
-        // If the dining experience has seating available, most tourists will elect to sit.
-        // Try to reserve a seat.
-        ExperienceTarget reservation = this.makeReservation(tourist);
+        if (tourist.getMind().wantsSeatAtDiningExperience()) {
+            // Try to reserve a seat.
+            ExperienceTarget reservation = this.makeReservation(tourist);
 
-        List<ExperienceTarget> targetList = new ArrayList<>();
-
-        // Add the seating reservation as the first target, if applicable.
-        // If there's no reservation, tourist will try to buy food "at the counter" (from the dining experience).
-        if (reservation != null) {
-            targetList.add(reservation);
+            // Add the seating reservation as the first target, if applicable.
+            // If there's no reservation, tourist will try to buy food "at the counter" (from the dining experience).
+            if (reservation != null) {
+                targetList.add(reservation);
+            }
         }
 
         // Tourists finish their dining experience at the block entity to pay for their food.
