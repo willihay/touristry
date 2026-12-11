@@ -12,9 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
-import org.bensam.touristry.Touristry;
 import org.bensam.touristry.block.entity.AbstractExperienceBlockEntity;
 import org.bensam.touristry.block.entity.TouristBeaconBlockEntity;
 import org.bensam.touristry.entity.TouristEntity;
@@ -72,6 +70,15 @@ public final class PlayerCommands {
 
         root.then(Commands.literal("now")
                 .executes(ctx -> showTimeAndDay(ctx.getSource())));
+
+        root.then(Commands.literal("advanceTime")
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .then(Commands.literal("nextDay")
+                        .executes(ctx -> setTimeNextDay(ctx.getSource())))
+                .then(Commands.literal("nextSunrise")
+                        .executes(ctx -> setTimeNextSunrise(ctx.getSource())))
+                .then(Commands.literal("nextSunset")
+                        .executes(ctx -> setTimeNextSunset(ctx.getSource()))));
     }
 
     private static void showStats(CommandSourceStack source, TouristLocationStats stats, boolean showFailedSpawns) {
@@ -448,5 +455,45 @@ public final class PlayerCommands {
             source.sendSuccess(() -> Component.literal("Current time: " + TourismManager.getFriendlyTimeOfDay(overworld.getDayTime(), true, true)), false);
         }
         return 1;
+    }
+
+    private static int setTimeNextDay(CommandSourceStack source) {
+        long currentDay = source.getServer().overworld().getDayTime() / 24000L;
+        long newDayTime = (currentDay + 1L) * 24000L;
+        setTime(source, newDayTime);
+        return (int) (source.getLevel().getDayTime() % 24000L);
+    }
+
+    private static int setTimeNextSunrise(CommandSourceStack source) {
+        long currentDayTime = source.getServer().overworld().getDayTime();
+        long currentDay = currentDayTime / 24000L;
+        long currentTickTime = currentDayTime % 24000L;
+        if (currentTickTime <= 23000L) {
+            setTime(source, (currentDay * 24000L) + 23000L);
+        } else {
+            setTime(source, ((currentDay + 1L) * 24000L) + 23000L);
+        }
+        return (int) (source.getLevel().getDayTime() % 24000L);
+    }
+
+    private static int setTimeNextSunset(CommandSourceStack source) {
+        long currentDayTime = source.getServer().overworld().getDayTime();
+        long currentDay = currentDayTime / 24000L;
+        long currentTickTime = currentDayTime % 24000L;
+        if (currentTickTime <= 12000L) {
+            setTime(source, (currentDay * 24000L) + 12000L);
+        } else {
+            setTime(source, ((currentDay + 1L) * 24000L) + 12000L);
+        }
+        return (int) (source.getLevel().getDayTime() % 24000L);
+    }
+
+    private static void setTime(CommandSourceStack source, long newTime) {
+        for (ServerLevel serverLevel : source.getServer().getAllLevels()) {
+            serverLevel.setDayTime(newTime);
+        }
+
+        source.getServer().forceTimeSynchronization();
+        source.sendSuccess(() -> Component.literal("Time change: " + TourismManager.getFriendlyTimeOfDay(newTime, true, true)), true);
     }
 }
