@@ -440,7 +440,7 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
     @Override
     public void die(DamageSource damageSource) {
         if (this.level() instanceof ServerLevel serverLevel) {
-            // Drop everything carried.
+            // Drop everything in shopping bag.
             this.dropAll();
 
             // Record experience.
@@ -466,6 +466,9 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
                 );
                 this.mind.recordExperience(serverLevel, review);
             }
+
+            // Perform mind housekeeping, if needed.
+            this.mind.onDeath(serverLevel);
         }
 
         super.die(damageSource);

@@ -953,27 +953,16 @@ public final class TouristMind {
         this.transitionTo(TouristState.CHOOSING_EXPERIENCE_TARGET);
     }
 
-    private void recordBadMood(ServerLevel serverLevel) {
-        Component moodMessage;
-        boolean appendTargetName = true;
-        if (this.state.isAtTouristLocation()) {
-            moodMessage = Component.literal("is in a bad mood and is leaving early from");
-        } else {
-            moodMessage = Component.literal("is in a bad mood and is leaving early");
-            appendTargetName = false;
-        }
+    public void onDeath(ServerLevel serverLevel) {
+        this.clearInjectedGoals();
 
-        // Impl note: applyRatingToTarget is false because rating has likely already been applied.
-        TouristReview review = new TouristReview(
-                this.state.reviewTarget(),
-                VisitResult.UNFAVORABLE,
-                false,
-                false,
-                moodMessage,
-                true,
-                appendTargetName
-        );
-        this.recordExperience(serverLevel, review);
+        ExperienceVisit currentVisit = this.experienceTargetTracker.pollFirst();
+        if (currentVisit != null) {
+            TouristExperience experience = TourismManager.getTouristExperienceById(currentVisit.experienceUUID());
+            if (experience != null) {
+                experience.onTouristDeparture(this.tourist, serverLevel, false);
+            }
+        }
     }
 
     public void onForcedDespawn(ServerLevel serverLevel) {
@@ -1519,6 +1508,29 @@ public final class TouristMind {
 
     private RandomSource random() {
         return this.tourist.getRandom();
+    }
+
+    private void recordBadMood(ServerLevel serverLevel) {
+        Component moodMessage;
+        boolean appendTargetName = true;
+        if (this.state.isAtTouristLocation()) {
+            moodMessage = Component.literal("is in a bad mood and is leaving early from");
+        } else {
+            moodMessage = Component.literal("is in a bad mood and is leaving early");
+            appendTargetName = false;
+        }
+
+        // Impl note: applyRatingToTarget is false because rating has likely already been applied.
+        TouristReview review = new TouristReview(
+                this.state.reviewTarget(),
+                VisitResult.UNFAVORABLE,
+                false,
+                false,
+                moodMessage,
+                true,
+                appendTargetName
+        );
+        this.recordExperience(serverLevel, review);
     }
 
     public void recordExperience(ServerLevel serverLevel, TouristReview review) {
