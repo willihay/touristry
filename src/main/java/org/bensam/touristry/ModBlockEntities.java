@@ -4,7 +4,6 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.bensam.touristry.block.entity.*;
 
@@ -27,6 +26,9 @@ public final class ModBlockEntities {
 
     private static BlockEntityType<SightseeingExperienceBlockEntity> sightseeingExperience;
     public static final Supplier<BlockEntityType<SightseeingExperienceBlockEntity>> SIGHTSEEING_EXPERIENCE = () -> sightseeingExperience;
+
+    private static BlockEntityType<DisplayShelfBlockEntity> displayShelf;
+    public static final Supplier<BlockEntityType<DisplayShelfBlockEntity>> DISPLAY_SHELF = () -> displayShelf;
 
     public static void initialize() {
         touristBeacon = Registry.register(
@@ -71,6 +73,15 @@ public final class ModBlockEntities {
                 FabricBlockEntityTypeBuilder.create(
                         SightseeingExperienceBlockEntity::new,
                         ModBlocks.SIGHTSEEING_EXPERIENCE.get()
+                ).build()
+        );
+
+        displayShelf = Registry.register(
+                BuiltInRegistries.BLOCK_ENTITY_TYPE,
+                Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "display_shelf"),
+                FabricBlockEntityTypeBuilder.create(
+                        DisplayShelfBlockEntity::new,
+                        ModBlocks.WOODEN_GONDOLA_SHELF.get()
                 ).build()
         );
     }

@@ -3,8 +3,10 @@ package org.bensam.touristry.client;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import org.bensam.touristry.ModBlockEntities;
 import org.bensam.touristry.ModBlocks;
 import org.bensam.touristry.ModEntities;
 import org.bensam.touristry.ModMenus;
@@ -12,6 +14,7 @@ import org.bensam.touristry.client.config.ModClientConfigManager;
 import org.bensam.touristry.client.network.ConfigClientPackets;
 import org.bensam.touristry.client.network.ExperienceClientPackets;
 import org.bensam.touristry.client.render.ExperienceTargetOverlayRenderer;
+import org.bensam.touristry.client.render.blockentity.DisplayShelfRenderer;
 import org.bensam.touristry.client.render.entity.SeatRenderer;
 import org.bensam.touristry.client.render.entity.TouristRenderer;
 import org.bensam.touristry.client.screen.*;
@@ -44,6 +47,7 @@ public class TouristryClient implements ClientModInitializer {
 		MenuScreens.register(ModMenus.SIGHTSEEING_EXPERIENCE_MENU.get(), SightseeingExperienceScreen::new);
 
 		// Register renderers.
+        BlockEntityRenderers.register(ModBlockEntities.DISPLAY_SHELF.get(), DisplayShelfRenderer::new);
 		EntityRenderers.register(ModEntities.SEAT.get(), SeatRenderer::new);
 		EntityRenderers.register(ModEntities.TOURIST.get(), TouristRenderer::new);
 		ExperienceTargetOverlayRenderer.initialize();

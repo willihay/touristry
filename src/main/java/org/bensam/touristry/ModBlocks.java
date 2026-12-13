@@ -25,6 +25,9 @@ public class ModBlocks {
     private static SeatBlock woodenStool;
     public static final Supplier<SeatBlock> WOODEN_STOOL = () -> woodenStool;
 
+    private static GondolaShelfBlock woodenGondolaShelf;
+    public static final Supplier<GondolaShelfBlock> WOODEN_GONDOLA_SHELF = () -> woodenGondolaShelf;
+
     private static TouristBeaconBlock touristBeacon;
     public static final Supplier<TouristBeaconBlock> TOURIST_BEACON = () -> touristBeacon;
 
@@ -50,7 +53,18 @@ public class ModBlocks {
                         .instrument(NoteBlockInstrument.BASS)
                         .mapColor(MapColor.COLOR_MAGENTA)
                         .sound(SoundType.WOOD)
-                        .strength(2.0F, 3.0F)
+                        .strength(2.0F, 3.0F) // destroy time, explosion resistance
+        );
+
+        woodenGondolaShelf = register(
+                "wooden_gondola_shelf",
+                GondolaShelfBlock::new,
+                BlockBehaviour.Properties.of()
+                        .ignitedByLava()
+                        .instrument(NoteBlockInstrument.BASS)
+                        .mapColor(MapColor.COLOR_BROWN)
+                        .sound(SoundType.WOOD)
+                        .strength(3.0F, 4.0F)
         );
 
         touristBeacon = register(
@@ -70,7 +84,8 @@ public class ModBlocks {
                 DiningExperienceBlock::new,
                 BlockBehaviour.Properties.of()
                         .sound(SoundType.WOOD)
-                        .strength(5.0F, 1200.0F)
+                        .strength(5.0F, 800.0F),
+                true
         );
 
         lodgingExperience = register(
@@ -78,7 +93,8 @@ public class ModBlocks {
                 LodgingExperienceBlock::new,
                 BlockBehaviour.Properties.of()
                         .sound(SoundType.WOOD)
-                        .strength(5.0F, 1200.0F)
+                        .strength(5.0F, 800.0F),
+                true
         );
 
         shoppingExperience = register(
@@ -86,7 +102,8 @@ public class ModBlocks {
                 ShoppingExperienceBlock::new,
                 BlockBehaviour.Properties.of()
                         .sound(SoundType.WOOD)
-                        .strength(5.0F, 1200.0F)
+                        .strength(3.0F, 800.0F),
+                true
         );
 
         sightseeingExperience = register(
@@ -94,7 +111,8 @@ public class ModBlocks {
                 SightseeingExperienceBlock::new,
                 BlockBehaviour.Properties.of()
                         .sound(SoundType.WOOD)
-                        .strength(5.0F, 1200.0F)
+                        .strength(5.0F, 800.0F),
+                true
         );
     }
 
@@ -102,6 +120,15 @@ public class ModBlocks {
             String name,
             Function<BlockBehaviour.Properties, T> blockFactory,
             BlockBehaviour.Properties settings
+    ) {
+        return register(name, blockFactory, settings, false);
+    }
+
+    public static <T extends Block> T register(
+            String name,
+            Function<BlockBehaviour.Properties, T> blockFactory,
+            BlockBehaviour.Properties settings,
+            boolean itemCarriesInventory
     ) {
         // Create the block key.
         ResourceKey<Block> blockKey = ResourceKey.create(
@@ -118,14 +145,17 @@ public class ModBlocks {
                 Identifier.fromNamespaceAndPath(Touristry.MOD_ID, name)
         );
 
+        // Configure the item properties.
+        Item.Properties itemProperties = new Item.Properties()
+                .setId(blockItemKey)
+                .useBlockDescriptionPrefix();
+
+        if (itemCarriesInventory) {
+            itemProperties.component(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        }
+
         // Create the block item instance.
-        BlockItem blockItem = new BlockItem(
-                block,
-                new Item.Properties()
-                        .setId(blockItemKey)
-                        .useBlockDescriptionPrefix()
-                        .component(DataComponents.CONTAINER, ItemContainerContents.EMPTY)
-        );
+        BlockItem blockItem = new BlockItem(block, itemProperties);
 
         // Register the block item.
         Registry.register(BuiltInRegistries.ITEM, blockItemKey, blockItem);

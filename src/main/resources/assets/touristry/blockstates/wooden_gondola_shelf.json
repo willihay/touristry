@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,half=lower": { "model": "touristry:block/wooden_gondola_shelf_lower" },
+    "facing=north,half=upper": { "model": "touristry:block/wooden_gondola_shelf_upper" },
+    "facing=south,half=lower": { "model": "touristry:block/wooden_gondola_shelf_lower", "y": 180 },
+    "facing=south,half=upper": { "model": "touristry:block/wooden_gondola_shelf_upper", "y": 180 },
+    "facing=west,half=lower":  { "model": "touristry:block/wooden_gondola_shelf_lower", "y": 270 },
+    "facing=west,half=upper":  { "model": "touristry:block/wooden_gondola_shelf_upper", "y": 270 },
+    "facing=east,half=lower":  { "model": "touristry:block/wooden_gondola_shelf_lower", "y": 90 },
+    "facing=east,half=upper":  { "model": "touristry:block/wooden_gondola_shelf_upper", "y": 90 }
+  }
+}

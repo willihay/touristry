@@ -5,6 +5,9 @@
     "touristry:lodging_experience",
     "touristry:shopping_experience",
     "touristry:sightseeing_experience",
-    "touristry:wooden_stool"
+    "touristry:wooden_stool",
+    "touristry:black_gondola_shelf",
+    "touristry:white_gondola_shelf",
+    "touristry:wooden_gondola_shelf"
   ]
 }
