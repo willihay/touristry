@@ -24,7 +24,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.bensam.touristry.ModBlockEntities;
-import org.bensam.touristry.block.AbstractDoubleDisplayShelfBlock;
+import org.bensam.touristry.block.AbstractDisplayShelfBlock;
 import org.jspecify.annotations.Nullable;
 
 public class DisplayShelfBlockEntity extends BlockEntity implements Container, ItemOwner, Nameable {
@@ -34,7 +34,7 @@ public class DisplayShelfBlockEntity extends BlockEntity implements Container, I
     public DisplayShelfBlockEntity(BlockPos blockPos, BlockState blockState) {
         super(ModBlockEntities.DISPLAY_SHELF.get(), blockPos, blockState);
 
-        AbstractDoubleDisplayShelfBlock block = (AbstractDoubleDisplayShelfBlock) blockState.getBlock();
+        AbstractDisplayShelfBlock block = (AbstractDisplayShelfBlock) blockState.getBlock();
         this.inventory = new SimpleContainer(block.getLayout().getSlotCount());
         this.inventory.addListener(container -> this.setChanged());
     }
@@ -149,7 +149,7 @@ public class DisplayShelfBlockEntity extends BlockEntity implements Container, I
 
     @Override
     public float getVisualRotationYInDegrees() {
-        return this.getBlockState().getValue(AbstractDoubleDisplayShelfBlock.FACING).getOpposite().toYRot();
+        return this.getBlockState().getValue(AbstractDisplayShelfBlock.FACING).getOpposite().toYRot();
     }
 
     // Nameable implementation

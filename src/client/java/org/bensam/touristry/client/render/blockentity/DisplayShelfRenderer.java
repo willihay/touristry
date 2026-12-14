@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.bensam.touristry.block.AbstractDoubleDisplayShelfBlock;
+import org.bensam.touristry.block.AbstractDisplayShelfBlock;
 import org.bensam.touristry.block.entity.DisplayShelfBlockEntity;
 import org.bensam.touristry.block.layout.DisplayLayout;
 import org.bensam.touristry.client.render.blockentity.state.DisplayShelfRenderState;
@@ -72,9 +72,9 @@ public class DisplayShelfRenderer implements BlockEntityRenderer<DisplayShelfBlo
             SubmitNodeCollector submitNodeCollector,
             CameraRenderState cameraRenderState
     ) {
-        DisplayLayout layout = ((AbstractDoubleDisplayShelfBlock) shelfRenderState.blockState.getBlock()).getLayout();
+        DisplayLayout layout = ((AbstractDisplayShelfBlock) shelfRenderState.blockState.getBlock()).getLayout();
         // Block facing defaults to north, and toYrot() returns 180 for north, for example, where we'd want yRot to be 0.
-        float yRot = 180.0F - shelfRenderState.blockState.getValue(AbstractDoubleDisplayShelfBlock.FACING).toYRot();
+        float yRot = 180.0F - shelfRenderState.blockState.getValue(AbstractDisplayShelfBlock.FACING).toYRot();
 
         for (int i = 0; i < shelfRenderState.items.length; ++i) {
             ItemStackRenderState itemStackRenderState = shelfRenderState.items[i];

@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -17,8 +18,14 @@ import org.bensam.touristry.block.layout.ThreeByThreeShelfLayout;
 import java.util.Map;
 
 public class GondolaShelfBlock extends AbstractDoubleDisplayShelfBlock {
+    private static final int ROWS = 3;
+    private static final int COLUMNS = 3;
+    private static final double[] SHELF_HEIGHTS = { 20.0 / 16.0, 11.0 / 16.0, 2.0 / 16.0 };
+    private static final double[] SHELF_HIT_HEIGHTS = { 20.0 / 16.0, 11.0 / 16.0, 0.0 };
+    private static final double[] SHELF_DEPTHS = { 10.5 / 16.0, 10.5 / 16.0, 10.5 / 16.0 };
+    private static final DisplayLayout LAYOUT = new ThreeByThreeShelfLayout(SHELF_HEIGHTS, SHELF_DEPTHS);
+
     public static final MapCodec<GondolaShelfBlock> CODEC = simpleCodec(GondolaShelfBlock::new);
-    private static final DisplayLayout LAYOUT = new ThreeByThreeShelfLayout();
 
     private static final VoxelShape LOWER_SHAPE = Shapes.or(
             Block.box(0, 0, 4, 16, 2, 16), // base: 16 wide, 12 deep, 2 high
@@ -46,12 +53,12 @@ public class GondolaShelfBlock extends AbstractDoubleDisplayShelfBlock {
 
     @Override
     public int getRows() {
-        return 3;
+        return ROWS;
     }
 
     @Override
     public int getColumns() {
-        return 3;
+        return COLUMNS;
     }
 
     @Override
@@ -61,9 +68,21 @@ public class GondolaShelfBlock extends AbstractDoubleDisplayShelfBlock {
     }
 
     @Override
-    protected double getShelfHeight(int row) {
-        return row == 0 ? 20.0 / 16.0
-                : row == 1 ? 11.0 / 16.0
-                : 0.0;
+    protected double getShelfHitHeight(int row) {
+        if (row < 0 || row >= ROWS) {
+            throw new IllegalArgumentException("Invalid row index: " + row);
+        }
+
+        return SHELF_HIT_HEIGHTS[row];
+    }
+
+    @Override
+    protected boolean isPathfindable(BlockState blockState, PathComputationType pathComputationType) {
+        return pathComputationType != PathComputationType.LAND && super.isPathfindable(blockState, pathComputationType);
+    }
+
+    @Override
+    protected boolean useShapeForLightOcclusion(BlockState blockState) {
+        return true;
     }
 }
