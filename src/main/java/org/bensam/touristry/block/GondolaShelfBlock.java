@@ -16,7 +16,7 @@ import org.bensam.touristry.block.layout.ThreeByThreeShelfLayout;
 
 import java.util.Map;
 
-public class GondolaShelfBlock extends AbstractDisplayShelfBlock {
+public class GondolaShelfBlock extends AbstractDoubleDisplayShelfBlock {
     public static final MapCodec<GondolaShelfBlock> CODEC = simpleCodec(GondolaShelfBlock::new);
     private static final DisplayLayout LAYOUT = new ThreeByThreeShelfLayout();
 
@@ -45,8 +45,25 @@ public class GondolaShelfBlock extends AbstractDisplayShelfBlock {
     }
 
     @Override
+    public int getRows() {
+        return 3;
+    }
+
+    @Override
+    public int getColumns() {
+        return 3;
+    }
+
+    @Override
     protected VoxelShape getShape(BlockState blockState, BlockGetter blockGetter, BlockPos blockPos, CollisionContext collisionContext) {
         return (blockState.getValue(HALF) == DoubleBlockHalf.LOWER ? LOWER_SHAPE_BY_DIRECTION : UPPER_SHAPE_BY_DIRECTION)
                 .get(blockState.getValue(FACING));
+    }
+
+    @Override
+    protected double getShelfHeight(int row) {
+        return row == 0 ? 20.0 / 16.0
+                : row == 1 ? 11.0 / 16.0
+                : 0.0;
     }
 }
