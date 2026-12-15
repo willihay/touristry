@@ -81,6 +81,8 @@ public final class ModBlockEntities {
                 Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "display_shelf"),
                 FabricBlockEntityTypeBuilder.create(
                         DisplayShelfBlockEntity::new,
+                        ModBlocks.BLACK_GONDOLA_SHELF.get(),
+                        ModBlocks.WHITE_GONDOLA_SHELF.get(),
                         ModBlocks.WOODEN_GONDOLA_SHELF.get()
                 ).build()
         );

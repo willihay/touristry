@@ -36,6 +36,8 @@ public final class ModCreativeTab {
                     output.accept(ModBlocks.SIGHTSEEING_EXPERIENCE.get().asItem());
                     output.accept(ModItems.KEY_BLANK.get());
                     output.accept(ModBlocks.WOODEN_STOOL.get().asItem());
+                    output.accept(ModBlocks.BLACK_GONDOLA_SHELF.get().asItem());
+                    output.accept(ModBlocks.WHITE_GONDOLA_SHELF.get().asItem());
                     output.accept(ModBlocks.WOODEN_GONDOLA_SHELF.get().asItem());
                     output.accept(ModItems.TOURIST_CAMERA.get());
                     output.accept(ModItems.TOURIST_CAMERA_INSTAMATIC.get());

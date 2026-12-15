@@ -86,5 +86,8 @@
   "sound.touristry.cash_register": "Cash register cha-ching",
   "sound.touristry.desk_bell": "Desk bell dings",
   "sound.touristry.tourist_camera": "Tourist takes a photo",
-  "sound.touristry.tourist_what": "Tourist expresses confusion"
+  "sound.touristry.tourist_what": "Tourist expresses confusion",
+
+  "tag.item.touristry.gondola_shelf": "gondola_shelf",
+  "tag.item.touristry.stripped_logs": "stripped_logs"
 }

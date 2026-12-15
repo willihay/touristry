@@ -22,12 +22,7 @@ import java.util.function.Supplier;
 public class ModBlocks {
     private ModBlocks() {}
 
-    private static SeatBlock woodenStool;
-    public static final Supplier<SeatBlock> WOODEN_STOOL = () -> woodenStool;
-
-    private static GondolaShelfBlock woodenGondolaShelf;
-    public static final Supplier<GondolaShelfBlock> WOODEN_GONDOLA_SHELF = () -> woodenGondolaShelf;
-
+    // Beacon and experience blocks
     private static TouristBeaconBlock touristBeacon;
     public static final Supplier<TouristBeaconBlock> TOURIST_BEACON = () -> touristBeacon;
 
@@ -43,30 +38,22 @@ public class ModBlocks {
     private static SightseeingExperienceBlock sightseeingExperience;
     public static final Supplier<SightseeingExperienceBlock> SIGHTSEEING_EXPERIENCE = () -> sightseeingExperience;
 
+    // Seats
+    private static SeatBlock woodenStool;
+    public static final Supplier<SeatBlock> WOODEN_STOOL = () -> woodenStool;
+
+    // Shelving
+    private static GondolaShelfBlock blackGondolaShelf;
+    public static final Supplier<GondolaShelfBlock> BLACK_GONDOLA_SHELF = () -> blackGondolaShelf;
+
+    private static GondolaShelfBlock whiteGondolaShelf;
+    public static final Supplier<GondolaShelfBlock> WHITE_GONDOLA_SHELF = () -> whiteGondolaShelf;
+
+    private static GondolaShelfBlock woodenGondolaShelf;
+    public static final Supplier<GondolaShelfBlock> WOODEN_GONDOLA_SHELF = () -> woodenGondolaShelf;
+
     public static void initialize() {
         // Register mod blocks.
-        woodenStool = register(
-                "wooden_stool",
-                SeatBlock::new,
-                BlockBehaviour.Properties.of()
-                        .ignitedByLava()
-                        .instrument(NoteBlockInstrument.BASS)
-                        .mapColor(MapColor.COLOR_MAGENTA)
-                        .sound(SoundType.WOOD)
-                        .strength(2.0F, 3.0F) // destroy time, explosion resistance
-        );
-
-        woodenGondolaShelf = register(
-                "wooden_gondola_shelf",
-                GondolaShelfBlock::new,
-                BlockBehaviour.Properties.of()
-                        .ignitedByLava()
-                        .instrument(NoteBlockInstrument.BASS)
-                        .mapColor(MapColor.COLOR_BROWN)
-                        .sound(SoundType.WOOD)
-                        .strength(3.0F, 4.0F)
-        );
-
         touristBeacon = register(
                 "tourist_beacon",
                 TouristBeaconBlock::new,
@@ -76,7 +63,7 @@ public class ModBlocks {
                         .lightLevel(blockState -> blockState.getValue(TouristBeaconBlock.OPEN_FOR_BUSINESS) ? 12 : 0)
                         .requiresCorrectToolForDrops()
                         .sound(SoundType.STONE)
-                        .strength(5.0F, 1200.0F)
+                        .strength(5.0F, 1200.0F) // destroy time, explosion resistance
         );
 
         diningExperience = register(
@@ -84,7 +71,7 @@ public class ModBlocks {
                 DiningExperienceBlock::new,
                 BlockBehaviour.Properties.of()
                         .sound(SoundType.WOOD)
-                        .strength(5.0F, 800.0F),
+                        .strength(4.0F, 800.0F),
                 true
         );
 
@@ -93,7 +80,7 @@ public class ModBlocks {
                 LodgingExperienceBlock::new,
                 BlockBehaviour.Properties.of()
                         .sound(SoundType.WOOD)
-                        .strength(5.0F, 800.0F),
+                        .strength(4.0F, 800.0F),
                 true
         );
 
@@ -111,8 +98,52 @@ public class ModBlocks {
                 SightseeingExperienceBlock::new,
                 BlockBehaviour.Properties.of()
                         .sound(SoundType.WOOD)
-                        .strength(5.0F, 800.0F),
+                        .strength(4.0F, 800.0F),
                 true
+        );
+
+        woodenStool = register(
+                "wooden_stool",
+                SeatBlock::new,
+                BlockBehaviour.Properties.of()
+                        .ignitedByLava()
+                        .instrument(NoteBlockInstrument.BASS)
+                        .mapColor(MapColor.COLOR_MAGENTA)
+                        .sound(SoundType.WOOD)
+                        .strength(2.0F, 3.0F)
+        );
+
+        blackGondolaShelf = register(
+                "black_gondola_shelf",
+                GondolaShelfBlock::new,
+                BlockBehaviour.Properties.of()
+                        .ignitedByLava()
+                        .instrument(NoteBlockInstrument.BASS)
+                        .mapColor(MapColor.COLOR_BLACK)
+                        .sound(SoundType.WOOD)
+                        .strength(3.0F, 4.0F)
+        );
+
+        whiteGondolaShelf = register(
+                "white_gondola_shelf",
+                GondolaShelfBlock::new,
+                BlockBehaviour.Properties.of()
+                        .ignitedByLava()
+                        .instrument(NoteBlockInstrument.BASS)
+                        .mapColor(MapColor.TERRACOTTA_WHITE)
+                        .sound(SoundType.WOOD)
+                        .strength(3.0F, 4.0F)
+        );
+
+        woodenGondolaShelf = register(
+                "wooden_gondola_shelf",
+                GondolaShelfBlock::new,
+                BlockBehaviour.Properties.of()
+                        .ignitedByLava()
+                        .instrument(NoteBlockInstrument.BASS)
+                        .mapColor(MapColor.COLOR_BROWN)
+                        .sound(SoundType.WOOD)
+                        .strength(3.0F, 4.0F)
         );
     }
 

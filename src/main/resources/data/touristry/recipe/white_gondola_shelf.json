@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  S",
+    "DSS",
+    "SSS"
+  ],
+  "key": {
+    "D": "minecraft:white_dye",
+    "S": "#touristry:stripped_logs"
+  },
+  "result": {
+    "id": "touristry:white_gondola_shelf"
+  }
+}
