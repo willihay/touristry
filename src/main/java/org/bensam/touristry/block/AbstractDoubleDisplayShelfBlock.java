@@ -6,9 +6,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
@@ -52,6 +54,12 @@ public abstract class AbstractDoubleDisplayShelfBlock extends AbstractDisplayShe
     }
 
     @Override
+    protected int getAnalogOutputSignal(BlockState blockState, Level level, BlockPos blockPos, Direction direction) {
+        BlockPos lowerPos = blockState.getValue(HALF) == DoubleBlockHalf.LOWER ? blockPos : blockPos.below();
+        return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(lowerPos));
+    }
+
+    @Override
     protected double getHitHeight(BlockHitResult hit, BlockState blockState) {
         double height = super.getHitHeight(hit, blockState);
         if (blockState.getValue(HALF) == DoubleBlockHalf.UPPER) {
@@ -66,7 +74,7 @@ public abstract class AbstractDoubleDisplayShelfBlock extends AbstractDisplayShe
     }
 
     @Override
-    protected @Nullable DisplayShelfBlockEntity getShelfBlockEntity(Level level, BlockPos blockPos, BlockState blockState) {
+    protected @Nullable DisplayShelfBlockEntity getShelfBlockEntity(LevelAccessor level, BlockPos blockPos, BlockState blockState) {
         BlockPos lowerPos = blockState.getValue(HALF) == DoubleBlockHalf.LOWER ? blockPos : blockPos.below();
         BlockState lowerState = level.getBlockState(lowerPos);
 

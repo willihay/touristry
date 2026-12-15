@@ -6,14 +6,15 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,7 +29,9 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.OptionalInt;
 
-public abstract class AbstractDisplayShelfBlock extends BaseEntityBlock implements SelectableSlotContainer {
+public abstract class AbstractDisplayShelfBlock extends BaseEntityBlock implements SelectableSlotContainer, WorldlyContainerHolder {
+    private static final WorldlyContainer EMPTY_CONTAINER = new EmptyShelfContainer();
+
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     protected AbstractDisplayShelfBlock(Properties properties) {
@@ -36,19 +39,55 @@ public abstract class AbstractDisplayShelfBlock extends BaseEntityBlock implemen
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
+    private static class EmptyShelfContainer extends SimpleContainer implements WorldlyContainer {
+        private static final int[] NO_SLOTS = new int[0];
+
+        EmptyShelfContainer() { super(0); }
+
+        @Override
+        public int[] getSlotsForFace(Direction direction) {
+            return NO_SLOTS;
+        }
+
+        @Override
+        public boolean canPlaceItemThroughFace(int i, ItemStack itemStack, @Nullable Direction direction) {
+            return false;
+        }
+
+        @Override
+        public boolean canTakeItemThroughFace(int i, ItemStack itemStack, Direction direction) {
+            return false;
+        }
+    }
+
     public abstract DisplayLayout getLayout();
     protected abstract double getShelfHitHeight(int row); // row 0 is the top row
+
+    public boolean canAutomationAccessSlotsThroughFace(BlockState blockState, Direction direction) {
+        return direction == Direction.DOWN || direction == blockState.getValue(FACING).getOpposite();
+    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
     }
 
+    @Override
+    protected int getAnalogOutputSignal(BlockState blockState, Level level, BlockPos blockPos, Direction direction) {
+        return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(blockPos));
+    }
+
+    @Override
+    public WorldlyContainer getContainer(BlockState blockState, LevelAccessor level, BlockPos blockPos) {
+        DisplayShelfBlockEntity displayShelfBlockEntity = this.getShelfBlockEntity(level, blockPos, blockState);
+        return displayShelfBlockEntity != null ? displayShelfBlockEntity : EMPTY_CONTAINER;
+    }
+
     protected double getHitHeight(BlockHitResult hit, BlockState blockState) {
         return hit.getLocation().y - hit.getBlockPos().getY();
     }
 
-    protected @Nullable DisplayShelfBlockEntity getShelfBlockEntity(Level level, BlockPos blockPos, BlockState blockState) {
+    protected @Nullable DisplayShelfBlockEntity getShelfBlockEntity(LevelAccessor level, BlockPos blockPos, BlockState blockState) {
         return level.getBlockEntity(blockPos) instanceof DisplayShelfBlockEntity displayShelfBlockEntity
                 ? displayShelfBlockEntity
                 : null;
@@ -79,6 +118,11 @@ public abstract class AbstractDisplayShelfBlock extends BaseEntityBlock implemen
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
         return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState blockState) {
+        return true;
     }
 
     @Override
