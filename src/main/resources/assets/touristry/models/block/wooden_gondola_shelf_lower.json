@@ -42,9 +42,9 @@
 			"to": [16, 16, 16],
 			"rotation": {"angle": 0, "axis": "y", "origin": [8, 8, 15.5]},
 			"faces": {
-				"north": {"uv": [1, 1, 15, 14], "texture": "#gondola_shelving"},
+				"north": {"uv": [1, 8, 15, 14], "texture": "#gondola_shelving"},
 				"east": {"uv": [0, 1, 16, 0], "rotation": 90, "texture": "#gondola_shelving"},
-				"south": {"uv": [0, 0, 16, 16], "texture": "#gondola_shelving"},
+				"south": {"uv": [0, 8, 16, 16], "texture": "#gondola_shelving"},
 				"west": {"uv": [0, 15, 16, 16], "rotation": 90, "texture": "#gondola_shelving"},
 				"up": {"uv": [0, 0, 0, 0], "texture": "#gondola_shelving"},
 				"down": {"uv": [0, 0, 0, 0], "texture": "#gondola_shelving"}
