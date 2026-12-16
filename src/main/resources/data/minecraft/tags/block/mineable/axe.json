@@ -8,6 +8,9 @@
     "touristry:wooden_stool",
     "touristry:black_gondola_shelf",
     "touristry:white_gondola_shelf",
-    "touristry:wooden_gondola_shelf"
+    "touristry:wooden_gondola_shelf",
+    "touristry:wooden_display_case_left",
+    "touristry:wooden_display_case_middle",
+    "touristry:wooden_display_case_right"
   ]
 }

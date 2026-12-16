@@ -52,6 +52,16 @@ public class ModBlocks {
     private static GondolaShelfBlock woodenGondolaShelf;
     public static final Supplier<GondolaShelfBlock> WOODEN_GONDOLA_SHELF = () -> woodenGondolaShelf;
 
+    private static DisplayCaseBlock woodenDisplayCaseLeft;
+    public static final Supplier<DisplayCaseBlock> WOODEN_DISPLAY_CASE_LEFT = () -> woodenDisplayCaseLeft;
+
+    private static DisplayCaseBlock woodenDisplayCaseMiddle;
+    public static final Supplier<DisplayCaseBlock> WOODEN_DISPLAY_CASE_MIDDLE = () -> woodenDisplayCaseMiddle;
+
+    private static DisplayCaseBlock woodenDisplayCaseRight;
+    public static final Supplier<DisplayCaseBlock> WOODEN_DISPLAY_CASE_RIGHT = () -> woodenDisplayCaseRight;
+
+
     public static void initialize() {
         // Register mod blocks.
         touristBeacon = register(
@@ -144,6 +154,42 @@ public class ModBlocks {
                         .mapColor(MapColor.COLOR_BROWN)
                         .sound(SoundType.WOOD)
                         .strength(3.0F, 4.0F)
+        );
+
+        woodenDisplayCaseLeft = register(
+                "wooden_display_case_left",
+                DisplayCaseBlock::new,
+                BlockBehaviour.Properties.of()
+                        .noOcclusion()
+                        .ignitedByLava()
+                        .instrument(NoteBlockInstrument.BASS)
+                        .mapColor(MapColor.COLOR_BROWN)
+                        .sound(SoundType.WOOD)
+                        .strength(4.0F, 4.0F)
+        );
+
+        woodenDisplayCaseMiddle = register(
+                "wooden_display_case_middle",
+                DisplayCaseBlock::new,
+                BlockBehaviour.Properties.of()
+                        .noOcclusion()
+                        .ignitedByLava()
+                        .instrument(NoteBlockInstrument.BASS)
+                        .mapColor(MapColor.COLOR_BROWN)
+                        .sound(SoundType.WOOD)
+                        .strength(4.0F, 4.0F)
+        );
+
+        woodenDisplayCaseRight = register(
+                "wooden_display_case_right",
+                DisplayCaseBlock::new,
+                BlockBehaviour.Properties.of()
+                        .noOcclusion()
+                        .ignitedByLava()
+                        .instrument(NoteBlockInstrument.BASS)
+                        .mapColor(MapColor.COLOR_BROWN)
+                        .sound(SoundType.WOOD)
+                        .strength(4.0F, 4.0F)
         );
     }
 

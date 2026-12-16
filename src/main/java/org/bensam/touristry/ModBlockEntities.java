@@ -83,7 +83,10 @@ public final class ModBlockEntities {
                         DisplayShelfBlockEntity::new,
                         ModBlocks.BLACK_GONDOLA_SHELF.get(),
                         ModBlocks.WHITE_GONDOLA_SHELF.get(),
-                        ModBlocks.WOODEN_GONDOLA_SHELF.get()
+                        ModBlocks.WOODEN_GONDOLA_SHELF.get(),
+                        ModBlocks.WOODEN_DISPLAY_CASE_LEFT.get(),
+                        ModBlocks.WOODEN_DISPLAY_CASE_MIDDLE.get(),
+                        ModBlocks.WOODEN_DISPLAY_CASE_RIGHT.get()
                 ).build()
         );
     }

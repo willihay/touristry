@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "display_case",
+  "pattern": [
+    " R ",
+    "BGW",
+    "SSS"
+  ],
+  "key": {
+    "B": "minecraft:brown_dye",
+    "G": "#touristry:gondola_shelf",
+    "R": "minecraft:redstone",
+    "S": "#touristry:stripped_logs",
+    "W": "minecraft:white_dye"
+  },
+  "result": {
+    "id": "touristry:wooden_display_case_middle"
+  }
+}

@@ -1,5 +1,6 @@
 {
   "type": "minecraft:crafting_shapeless",
+  "group": "shelving",
   "ingredients": [
     "minecraft:brown_dye",
     "#touristry:gondola_shelf"

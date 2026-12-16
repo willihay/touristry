@@ -15,6 +15,9 @@
   "block.touristry.black_gondola_shelf": "Black Gondola Shelves",
   "block.touristry.white_gondola_shelf": "White Gondola Shelves",
   "block.touristry.wooden_gondola_shelf": "Wooden Gondola Shelves",
+  "block.touristry.wooden_display_case_left": "Wooden Display Case (Left)",
+  "block.touristry.wooden_display_case_middle": "Wooden Display Case (Middle)",
+  "block.touristry.wooden_display_case_right": "Wooden Display Case (Right)",
 
   "entity.touristry.tourist": "Tourist",
 
