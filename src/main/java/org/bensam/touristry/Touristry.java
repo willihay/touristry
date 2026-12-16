@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.InteractionResult;
@@ -31,6 +32,10 @@ import org.slf4j.LoggerFactory;
 public class Touristry implements ModInitializer {
 	public static final String MOD_ID = "touristry";
 	public static final Logger LOGGER = LoggerFactory.getLogger("Touristry");
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
+    }
 
 	@Override
 	public void onInitialize() {
