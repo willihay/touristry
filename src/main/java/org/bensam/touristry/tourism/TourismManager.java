@@ -22,6 +22,8 @@ import org.bensam.touristry.tourism.experience.ItemPrice;
 import org.bensam.touristry.tourism.experience.TouristExperience;
 import org.jspecify.annotations.Nullable;
 
+import java.time.LocalDate;
+import java.time.Month;
 import java.util.*;
 import java.util.function.Predicate;
 
@@ -198,6 +200,13 @@ public class TourismManager {
         }
 
         return Component.literal(blockPos.toShortString());
+    }
+
+    public static boolean isChristmas() {
+        LocalDate today = LocalDate.now();
+        return today.getMonth() == Month.DECEMBER
+                && today.getDayOfMonth() >= 24
+                && today.getDayOfMonth() <= 26;
     }
 
     public static boolean isLowCameraLightLevel(Level level, BlockPos blockPos) {

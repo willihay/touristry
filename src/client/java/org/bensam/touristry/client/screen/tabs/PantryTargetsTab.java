@@ -18,7 +18,7 @@ public class PantryTargetsTab<T extends Enum<T>> extends TargetsTab<T> {
         super(tabTitle, tabEnum, tabIcon, enableTargetNaming, targetNameEditBoxLabel, showVisitOrderToggle);
     }
 
-    // Hook overrides
+    // Button hook overrides
     @Override
     protected boolean getSyncedOrderedTargets(AbstractExperienceMenu<?> menu) {
         return true;

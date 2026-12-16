@@ -10,9 +10,12 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.bensam.touristry.Touristry;
 import org.bensam.touristry.client.screen.AbstractTabbedExperienceScreen;
 import org.bensam.touristry.client.screen.buttons.ExperienceScrollBoxButton;
@@ -22,6 +25,7 @@ import org.bensam.touristry.client.screen.components.AbstractScrollBox;
 import org.bensam.touristry.menu.AbstractExperienceMenu;
 import org.bensam.touristry.network.ExperienceScreenActionC2SPayload;
 import org.bensam.touristry.network.ExperienceTargetRenameC2SPayload;
+import org.bensam.touristry.tourism.TourismManager;
 import org.bensam.touristry.tourism.experience.ExperienceScreenAction;
 import org.bensam.touristry.tourism.experience.TargetView;
 import org.jspecify.annotations.NonNull;
@@ -29,13 +33,14 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
     private static final Component TAB_TITLE = Component.translatable("screen.touristry.tourist_block.tab.targets");
 
     //region Constants: Textures and sprites
     private static final Identifier BACKGROUND_TEXTURE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "textures/gui/tourist_experience_targets.png");
-    private static final Identifier WIDE_CHEST_TEXTURE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "textures/gui/wide_chest.png");
+    private static final Identifier LARGE_XMAS_CHEST_TEXTURE = Touristry.id("textures/gui/large_xmas_chest.png");
     private static final Identifier ACCEPT_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "accept");
     private static final Identifier ACCEPT_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "accept_highlighted");
     private static final Identifier CANCEL_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "cancel");
@@ -50,6 +55,20 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
     private static final Identifier TEXT_FIELD_DISABLED_SPRITE = Identifier.withDefaultNamespace("container/anvil/text_field_disabled");
     private static final Identifier TRASH_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "trash");
     private static final Identifier TRASH_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "trash_highlighted");
+
+    public static final Map<Item, Identifier> LARGE_CHEST_TEXTURE_CACHE = Map.of(
+            Items.CHEST, Touristry.id("textures/gui/large_wooden_chest.png"),
+            Items.TRAPPED_CHEST, Touristry.id("textures/gui/large_trapped_chest.png"),
+            Items.COPPER_CHEST, Touristry.id("textures/gui/large_copper_chest.png"),
+            Items.EXPOSED_COPPER_CHEST, Touristry.id("textures/gui/large_exposed_copper_chest.png"),
+            Items.WEATHERED_COPPER_CHEST, Touristry.id("textures/gui/large_weathered_copper_chest.png"),
+            Items.OXIDIZED_COPPER_CHEST, Touristry.id("textures/gui/large_oxidized_copper_chest.png"),
+            Items.WAXED_COPPER_CHEST, Touristry.id("textures/gui/large_copper_chest.png"),
+            Items.WAXED_EXPOSED_COPPER_CHEST, Touristry.id("textures/gui/large_exposed_copper_chest.png"),
+            Items.WAXED_WEATHERED_COPPER_CHEST, Touristry.id("textures/gui/large_weathered_copper_chest.png"),
+            Items.WAXED_OXIDIZED_COPPER_CHEST, Touristry.id("textures/gui/large_oxidized_copper_chest.png")
+    );
+
     //endregion
 
     //region Constants: Labels and positions
@@ -107,6 +126,7 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
     private final boolean showVisitOrderToggle;
     protected final ScrollBox scrollBox = new ScrollBox();
     private final Component targetNameEditBoxLabel;
+    private final boolean isChristmas;
 
     private EditBox targetName;
     private ImageButton targetNameAcceptButton;
@@ -127,9 +147,10 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
         this.enableTargetNaming = enableTargetNaming;
         this.targetNameEditBoxLabel = targetNameEditBoxLabel;
         this.showVisitOrderToggle = showVisitOrderToggle;
+        this.isChristmas = TourismManager.isChristmas();
     }
 
-    // Hooks
+    // Button hooks
     protected boolean getSyncedOrderedTargets(AbstractExperienceMenu<?> menu) {
         return menu.getSyncedOrderedTargets();
     }
@@ -520,6 +541,17 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
         return this instanceof ReservationTargetsTab && target.hasReservation() ? getOpaqueARGBColor(ChatFormatting.YELLOW.getColor()) : ARGB_SCROLLBOX_BUTTON_TEXT_COLOR;
     }
 
+    public Identifier getWideChestTexture(ItemStack itemStack) {
+        if (this.isChristmas && (itemStack.getItem() == Items.CHEST || itemStack.getItem() == Items.TRAPPED_CHEST)) {
+            return LARGE_XMAS_CHEST_TEXTURE;
+        }
+        return LARGE_CHEST_TEXTURE_CACHE.getOrDefault(itemStack.getItem(), LARGE_CHEST_TEXTURE_CACHE.get(Items.CHEST));
+    }
+
+    public static boolean hasWideChestTexture(ItemStack itemStack) {
+        return LARGE_CHEST_TEXTURE_CACHE.containsKey(itemStack.getItem());
+    }
+
     @Override
     public void renderAdditionalBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, AbstractTabbedExperienceScreen<?, ?> screen, AbstractExperienceMenu<?> menu) {
         if (this.enableTargetNaming) {
@@ -672,12 +704,12 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
             if (target.isWideChest()) {
                 guiGraphics.blit(
                         RenderPipelines.GUI_TEXTURED,
-                        WIDE_CHEST_TEXTURE,
+                        getWideChestTexture(target.itemStack()),
                         xItemStart, yItem,
                         0, 0,
                         16, 16,
-                        256, 256,
-                        256, 256
+                        128, 128,
+                        128, 128
                 );
             } else {
                 guiGraphics.renderFakeItem(target.itemStack(), xItemStart, yItem);
