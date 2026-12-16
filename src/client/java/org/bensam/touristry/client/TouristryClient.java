@@ -56,7 +56,6 @@ public class TouristryClient implements ClientModInitializer {
         // Use non-default render layers to support transparent pixels
         BlockRenderLayerMap.putBlock(ModBlocks.WOODEN_STOOL.get(), ChunkSectionLayer.CUTOUT);
         BlockRenderLayerMap.putBlock(ModBlocks.WOODEN_DISPLAY_CASE_LEFT.get(), ChunkSectionLayer.CUTOUT);
-        BlockRenderLayerMap.putBlock(ModBlocks.WOODEN_DISPLAY_CASE_MIDDLE.get(), ChunkSectionLayer.CUTOUT);
         BlockRenderLayerMap.putBlock(ModBlocks.WOODEN_DISPLAY_CASE_RIGHT.get(), ChunkSectionLayer.CUTOUT);
 	}
 }
