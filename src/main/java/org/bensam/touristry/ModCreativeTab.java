@@ -42,9 +42,6 @@ public final class ModCreativeTab {
                     output.accept(ModBlocks.WOODEN_DISPLAY_CASE_LEFT.get());
                     output.accept(ModBlocks.WOODEN_DISPLAY_CASE_MIDDLE.get());
                     output.accept(ModBlocks.WOODEN_DISPLAY_CASE_RIGHT.get().asItem());
-                    output.accept(ModItems.TOURIST_CAMERA.get());
-                    output.accept(ModItems.TOURIST_CAMERA_INSTAMATIC.get());
-                    output.accept(ModItems.TOURIST_PHONE.get());
                 })
                 .build();
 

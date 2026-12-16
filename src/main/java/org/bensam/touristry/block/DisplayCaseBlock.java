@@ -2,7 +2,6 @@ package org.bensam.touristry.block;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.block.BaseEntityBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import org.bensam.touristry.block.layout.DisplayLayout;
 import org.bensam.touristry.block.layout.ThreeByThreeShelfLayout;
 
