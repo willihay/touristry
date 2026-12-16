@@ -17,8 +17,8 @@ public class StatusTab<T extends Enum<T>> extends AbstractScreenTab<T> {
     private static final Component TAB_TITLE = Component.translatable("screen.touristry.tourist_block.tab.status");
 
     //region Constants: Textures and sprites
-    private static final Identifier BACKGROUND_TEXTURE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "textures/gui/tourist_experience_status.png");
-    private static final Identifier BACKGROUND_TEXTURE_OPTIONAL = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "textures/gui/tourist_experience_status_optional_slot.png");
+    private static final Identifier BACKGROUND_TEXTURE = Touristry.id("textures/gui/tourist_experience_status.png");
+    private static final Identifier BACKGROUND_TEXTURE_OPTIONAL = Touristry.id("textures/gui/tourist_experience_status_optional_slot.png");
     //endregion
 
     //region Constants: Labels and positions

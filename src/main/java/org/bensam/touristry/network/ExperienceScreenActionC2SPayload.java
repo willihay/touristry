@@ -16,7 +16,7 @@ public record ExperienceScreenActionC2SPayload(
         int primary,
         int secondary
 ) implements CustomPacketPayload {
-    public static final Identifier ID = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "experience_menu_action");
+    public static final Identifier ID = Touristry.id("experience_menu_action");
     public static final Type<ExperienceScreenActionC2SPayload> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, ExperienceScreenActionC2SPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, ExperienceScreenActionC2SPayload::containerId,

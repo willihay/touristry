@@ -64,7 +64,7 @@ import java.util.List;
 public class TouristEntity extends AbstractVillager implements ContainerUser {
     private static final int BASE_MODEL_VARIANTS = 10;
     private static final float DEFAULT_NAV_PATH_LENGTH = 128;
-    protected static final Identifier TOURIST_SPEED_VARIATION_ID = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "tourist_speed_variation");
+    protected static final Identifier TOURIST_SPEED_VARIATION_ID = Touristry.id("tourist_speed_variation");
 
     private static final EntityDataAccessor<Integer> DATA_BASE_MODEL = SynchedEntityData.defineId(TouristEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> DATA_CLOTHING_VARIANT = SynchedEntityData.defineId(TouristEntity.class, EntityDataSerializers.STRING);

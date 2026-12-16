@@ -22,7 +22,7 @@ import net.minecraft.util.RandomSource;
  */
 public class ClothingOptionsLoader extends SimpleJsonResourceReloadListener<ClothingOptionsLoader.ClothingData> {
 
-    public static final Identifier ID = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "clothing_options");
+    public static final Identifier ID = Touristry.id("clothing_options");
     public static final String DEFAULT_KEY = "sightseer";
 
     public static List<String> CLOTHING_KEYS = List.of(DEFAULT_KEY);

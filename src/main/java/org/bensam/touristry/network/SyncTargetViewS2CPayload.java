@@ -17,7 +17,7 @@ public record SyncTargetViewS2CPayload(
         boolean orderedTargets,
         List<TargetView> targets
 ) implements CustomPacketPayload {
-    public static final Identifier ID = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "target_view");
+    public static final Identifier ID = Touristry.id("target_view");
     public static final Type<SyncTargetViewS2CPayload> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, SyncTargetViewS2CPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, SyncTargetViewS2CPayload::containerId,

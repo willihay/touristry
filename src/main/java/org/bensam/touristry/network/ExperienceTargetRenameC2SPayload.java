@@ -13,7 +13,7 @@ public record ExperienceTargetRenameC2SPayload(
         int targetIndex,
         String customName
 ) implements CustomPacketPayload {
-    public static final Identifier ID = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "experience_target_rename");
+    public static final Identifier ID = Touristry.id("experience_target_rename");
     public static final Type<ExperienceTargetRenameC2SPayload> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, ExperienceTargetRenameC2SPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, ExperienceTargetRenameC2SPayload::containerId,

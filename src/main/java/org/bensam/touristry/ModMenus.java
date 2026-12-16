@@ -2,7 +2,6 @@ package org.bensam.touristry;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -42,7 +41,7 @@ public final class ModMenus {
     ) {
         return Registry.register(
                 BuiltInRegistries.MENU,
-                Identifier.fromNamespaceAndPath(Touristry.MOD_ID, name),
+                Touristry.id(name),
                 new MenuType<>(menuFactory, FeatureFlagSet.of())
         );
     }

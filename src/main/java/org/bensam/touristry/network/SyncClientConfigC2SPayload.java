@@ -9,7 +9,7 @@ import org.bensam.touristry.Touristry;
 import org.jspecify.annotations.NonNull;
 
 public record SyncClientConfigC2SPayload(boolean verboseTooltips) implements CustomPacketPayload {
-    public static final Identifier ID = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "sync_client_config");
+    public static final Identifier ID = Touristry.id("sync_client_config");
     public static final Type<SyncClientConfigC2SPayload> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, SyncClientConfigC2SPayload> STREAM_CODEC =
             StreamCodec.composite(

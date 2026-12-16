@@ -23,7 +23,7 @@ public class ModSounds {
     }
 
     public static SoundEvent register(String id) {
-        Identifier identifier = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, id);
+        Identifier identifier = Touristry.id(id);
         return Registry.register(
                 BuiltInRegistries.SOUND_EVENT,
                 identifier,

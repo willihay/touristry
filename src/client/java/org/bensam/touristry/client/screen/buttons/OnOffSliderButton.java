@@ -14,7 +14,7 @@ import org.bensam.touristry.Touristry;
 
 @Environment(EnvType.CLIENT)
 public class OnOffSliderButton extends Button {
-    private static final Identifier ON_OFF_SLIDER_TEXTURE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "textures/gui/on_off_slider.png");
+    private static final Identifier ON_OFF_SLIDER_TEXTURE = Touristry.id("textures/gui/on_off_slider.png");
     private static final int TEXTURE_WIDTH = 32;
     private static final int TEXTURE_HEIGHT = 32;
     private static final int BUTTON_WIDTH = 32;

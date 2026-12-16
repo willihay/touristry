@@ -10,7 +10,7 @@ import org.jspecify.annotations.NonNull;
 
 @JeiPlugin
 public class JEIPlugin implements IModPlugin {
-    private static final Identifier PLUGIN_UID = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "jei_plugin");
+    private static final Identifier PLUGIN_UID = Touristry.id("jei_plugin");
 
     @Override
     public @NonNull Identifier getPluginUid() {

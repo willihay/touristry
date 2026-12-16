@@ -17,7 +17,7 @@ public record SyncTargetOverlayViewS2CPayload(
         UUID experienceUUID,
         List<TargetOverlayView> targets
 ) implements CustomPacketPayload {
-    public static final Identifier ID = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "target_overlay_view");
+    public static final Identifier ID = Touristry.id("target_overlay_view");
     public static final Type<SyncTargetOverlayViewS2CPayload> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, SyncTargetOverlayViewS2CPayload> STREAM_CODEC = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, SyncTargetOverlayViewS2CPayload::experienceUUID,

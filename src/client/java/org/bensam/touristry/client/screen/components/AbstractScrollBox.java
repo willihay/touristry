@@ -14,8 +14,8 @@ import org.jspecify.annotations.NonNull;
 import java.util.List;
 
 public abstract class AbstractScrollBox<R> {
-    private static final Identifier SCROLLER_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "scroller");
-    private static final Identifier SCROLLER_DISABLED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "scroller_disabled");
+    private static final Identifier SCROLLER_SPRITE = Touristry.id("scroller");
+    private static final Identifier SCROLLER_DISABLED_SPRITE = Touristry.id("scroller_disabled");
     private static final int SCROLLER_WIDTH = 6;
     private static final int SCROLLER_HEIGHT = 27;
     private static final float SCROLLER_HALF_HEIGHT = SCROLLER_HEIGHT / 2.0F;

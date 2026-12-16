@@ -88,7 +88,7 @@ public class AdvancementGenerator extends FabricAdvancementProvider {
     private static ResourceKey<Recipe<?>> recipeKey(String path) {
         return ResourceKey.create(
                 Registries.RECIPE,
-                Identifier.fromNamespaceAndPath(Touristry.MOD_ID, path)
+                Touristry.id(path)
         );
     }
 }

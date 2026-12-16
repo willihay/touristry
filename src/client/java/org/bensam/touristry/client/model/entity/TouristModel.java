@@ -10,7 +10,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.Identifier;
 import org.bensam.touristry.Touristry;
 import net.minecraft.util.Mth;
 import org.bensam.touristry.client.render.entity.state.TouristRenderState;
@@ -19,11 +18,11 @@ import org.bensam.touristry.client.render.entity.state.TouristRenderState;
 public class TouristModel extends EntityModel<TouristRenderState> implements HeadedModel, VillagerLikeModel<TouristRenderState>, CameraHoldingModel<TouristRenderState> {
     public static final MeshTransformer BABY_TRANSFORMER = MeshTransformer.scaling(0.5F);
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(
-            Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "tourist"),
+            Touristry.id("tourist"),
             "main"
     );
     public static final ModelLayerLocation BABY_LAYER = new ModelLayerLocation(
-            Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "tourist"),
+            Touristry.id("tourist"),
             "baby"
     );
 

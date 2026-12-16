@@ -13,7 +13,7 @@ import org.bensam.touristry.menu.TouristBeaconMenu;
 import org.jspecify.annotations.NonNull;
 
 public class TouristBeaconScreen extends AbstractContainerScreen<TouristBeaconMenu> {
-    private static final Identifier BG_TEXTURE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "textures/gui/tourist_beacon.png");
+    private static final Identifier BG_TEXTURE = Touristry.id("textures/gui/tourist_beacon.png");
 
     private static final Component OPEN_FOR_BUSINESS_MESSAGE = Component.translatable("screen.touristry.tourist_block.status.open_for_business");
     private static final Component CLOSED_FOR_BUSINESS_MESSAGE = Component.translatable("screen.touristry.tourist_block.status.closed_for_business");

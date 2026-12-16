@@ -39,22 +39,22 @@ public class TargetsTab<T extends Enum<T>> extends AbstractScreenTab<T> {
     private static final Component TAB_TITLE = Component.translatable("screen.touristry.tourist_block.tab.targets");
 
     //region Constants: Textures and sprites
-    private static final Identifier BACKGROUND_TEXTURE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "textures/gui/tourist_experience_targets.png");
+    private static final Identifier BACKGROUND_TEXTURE = Touristry.id("textures/gui/tourist_experience_targets.png");
     private static final Identifier LARGE_XMAS_CHEST_TEXTURE = Touristry.id("textures/gui/large_xmas_chest.png");
-    private static final Identifier ACCEPT_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "accept");
-    private static final Identifier ACCEPT_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "accept_highlighted");
-    private static final Identifier CANCEL_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "cancel");
-    private static final Identifier CANCEL_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "cancel_highlighted");
-    private static final Identifier MOVE_UP_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "move_up");
-    private static final Identifier MOVE_UP_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "move_up_highlighted");
-    private static final Identifier MOVE_DOWN_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "move_down");
-    private static final Identifier MOVE_DOWN_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "move_down_highlighted");
-    private static final Identifier SWEEP_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "sweep");
-    private static final Identifier SWEEP_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "sweep_highlighted");
+    private static final Identifier ACCEPT_SPRITE = Touristry.id("accept");
+    private static final Identifier ACCEPT_HIGHLIGHTED_SPRITE = Touristry.id("accept_highlighted");
+    private static final Identifier CANCEL_SPRITE = Touristry.id("cancel");
+    private static final Identifier CANCEL_HIGHLIGHTED_SPRITE = Touristry.id("cancel_highlighted");
+    private static final Identifier MOVE_UP_SPRITE = Touristry.id("move_up");
+    private static final Identifier MOVE_UP_HIGHLIGHTED_SPRITE = Touristry.id("move_up_highlighted");
+    private static final Identifier MOVE_DOWN_SPRITE = Touristry.id("move_down");
+    private static final Identifier MOVE_DOWN_HIGHLIGHTED_SPRITE = Touristry.id("move_down_highlighted");
+    private static final Identifier SWEEP_SPRITE = Touristry.id("sweep");
+    private static final Identifier SWEEP_HIGHLIGHTED_SPRITE = Touristry.id("sweep_highlighted");
     private static final Identifier TEXT_FIELD_SPRITE = Identifier.withDefaultNamespace("container/anvil/text_field");
     private static final Identifier TEXT_FIELD_DISABLED_SPRITE = Identifier.withDefaultNamespace("container/anvil/text_field_disabled");
-    private static final Identifier TRASH_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "trash");
-    private static final Identifier TRASH_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "trash_highlighted");
+    private static final Identifier TRASH_SPRITE = Touristry.id("trash");
+    private static final Identifier TRASH_HIGHLIGHTED_SPRITE = Touristry.id("trash_highlighted");
 
     public static final Map<Item, Identifier> LARGE_CHEST_TEXTURE_CACHE = Map.of(
             Items.CHEST, Touristry.id("textures/gui/large_wooden_chest.png"),

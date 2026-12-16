@@ -34,14 +34,14 @@ public abstract class AbstractTabbedExperienceScreen<M extends AbstractExperienc
 
     // Tab textures
     protected static final Identifier[] UNSELECTED_TOP_TABS = new Identifier[]{
-            Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "tab_top_unselected_left"),
-            Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "tab_top_unselected_middle"),
-            Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "tab_top_unselected_right")
+            Touristry.id("tab_top_unselected_left"),
+            Touristry.id("tab_top_unselected_middle"),
+            Touristry.id("tab_top_unselected_right")
     };
     protected static final Identifier[] SELECTED_TOP_TABS = new Identifier[]{
-            Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "tab_top_selected_left"),
-            Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "tab_top_selected_middle"),
-            Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "tab_top_selected_right")
+            Touristry.id("tab_top_selected_left"),
+            Touristry.id("tab_top_selected_middle"),
+            Touristry.id("tab_top_selected_right")
     };
 
     private AbstractScreenTab<T> selectedTab;

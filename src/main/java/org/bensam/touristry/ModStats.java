@@ -20,7 +20,7 @@ public class ModStats {
 //    }
 
     private static Identifier makeCustomStat(String name, StatFormatter statFormatter) {
-        Identifier id = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, name);
+        Identifier id = Touristry.id(name);
         Registry.register(BuiltInRegistries.CUSTOM_STAT, id.getPath(), id);
         Stats.CUSTOM.get(id, statFormatter);
         return id;

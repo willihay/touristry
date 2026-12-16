@@ -39,7 +39,7 @@ public class TouristRenderer extends AgeableMobRenderer<TouristEntity, TouristRe
 
     @Override
     public @NonNull Identifier getTextureLocation(TouristRenderState touristRenderState) {
-        return Identifier.fromNamespaceAndPath(Touristry.MOD_ID, TOURIST_BASE_PATH + touristRenderState.baseModelVariant + ".png");
+        return Touristry.id(TOURIST_BASE_PATH + touristRenderState.baseModelVariant + ".png");
     }
 
     @Override

@@ -4,7 +4,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -210,7 +209,7 @@ public class ModBlocks {
         // Create the block key.
         ResourceKey<Block> blockKey = ResourceKey.create(
                 Registries.BLOCK,
-                Identifier.fromNamespaceAndPath(Touristry.MOD_ID, name)
+                Touristry.id(name)
         );
 
         // Create the block instance.
@@ -219,7 +218,7 @@ public class ModBlocks {
         // Create the block item key.
         ResourceKey<Item> blockItemKey = ResourceKey.create(
                 Registries.ITEM,
-                Identifier.fromNamespaceAndPath(Touristry.MOD_ID, name)
+                Touristry.id(name)
         );
 
         // Configure the item properties.

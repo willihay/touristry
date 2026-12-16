@@ -34,7 +34,7 @@ public class TouristOuterwearLayer<S extends LivingEntityRenderState & TouristDa
             return;
         }
 
-        Identifier clothingVariant = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, CLOTHING_PATH + clothingKey + ".png");
+        Identifier clothingVariant = Touristry.id(CLOTHING_PATH + clothingKey + ".png");
         renderColoredCutoutModel(this.getParentModel(), clothingVariant, poseStack, submitNodeCollector, i, entityRenderState, -1, 1);
     }
 }

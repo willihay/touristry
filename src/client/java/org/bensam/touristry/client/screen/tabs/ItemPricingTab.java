@@ -32,25 +32,25 @@ public class ItemPricingTab<T extends Enum<T>> extends AbstractScreenTab<T> {
     private static final Component TAB_TITLE = Component.translatable("screen.touristry.tourist_block.tab.pricing");
 
     //region Constants: Textures and sprites
-    private static final Identifier BACKGROUND_TEXTURE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "textures/gui/tourist_experience_item_pricing.png");
-    private static final Identifier ACCEPT_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "accept");
-    private static final Identifier ACCEPT_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "accept_highlighted");
-    private static final Identifier CANCEL_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "cancel");
-    private static final Identifier CANCEL_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "cancel_highlighted");
-    private static final Identifier FREE_COST_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "free_cost");
-    private static final Identifier IMPORT_FROM_CONTAINER_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "import_from_container");
-    private static final Identifier IMPORT_FROM_CONTAINER_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "import_from_container_highlighted");
-    private static final Identifier MOVE_UP_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "move_up");
-    private static final Identifier MOVE_UP_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "move_up_highlighted");
-    private static final Identifier MOVE_DOWN_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "move_down");
-    private static final Identifier MOVE_DOWN_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "move_down_highlighted");
-    private static final Identifier REMOVE_ALL_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "take_out");
-    private static final Identifier REMOVE_ALL_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "take_out_highlighted");
-    private static final Identifier RESET_DEFAULT_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "reset");
-    private static final Identifier RESET_DEFAULT_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "reset_highlighted");
-    private static final Identifier TRADE_ARROW_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "trade_arrow");
-    private static final Identifier TRASH_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "trash");
-    private static final Identifier TRASH_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "trash_highlighted");
+    private static final Identifier BACKGROUND_TEXTURE = Touristry.id("textures/gui/tourist_experience_item_pricing.png");
+    private static final Identifier ACCEPT_SPRITE = Touristry.id("accept");
+    private static final Identifier ACCEPT_HIGHLIGHTED_SPRITE = Touristry.id("accept_highlighted");
+    private static final Identifier CANCEL_SPRITE = Touristry.id("cancel");
+    private static final Identifier CANCEL_HIGHLIGHTED_SPRITE = Touristry.id("cancel_highlighted");
+    private static final Identifier FREE_COST_SPRITE = Touristry.id("free_cost");
+    private static final Identifier IMPORT_FROM_CONTAINER_SPRITE = Touristry.id("import_from_container");
+    private static final Identifier IMPORT_FROM_CONTAINER_HIGHLIGHTED_SPRITE = Touristry.id("import_from_container_highlighted");
+    private static final Identifier MOVE_UP_SPRITE = Touristry.id("move_up");
+    private static final Identifier MOVE_UP_HIGHLIGHTED_SPRITE = Touristry.id("move_up_highlighted");
+    private static final Identifier MOVE_DOWN_SPRITE = Touristry.id("move_down");
+    private static final Identifier MOVE_DOWN_HIGHLIGHTED_SPRITE = Touristry.id("move_down_highlighted");
+    private static final Identifier REMOVE_ALL_SPRITE = Touristry.id("take_out");
+    private static final Identifier REMOVE_ALL_HIGHLIGHTED_SPRITE = Touristry.id("take_out_highlighted");
+    private static final Identifier RESET_DEFAULT_SPRITE = Touristry.id("reset");
+    private static final Identifier RESET_DEFAULT_HIGHLIGHTED_SPRITE = Touristry.id("reset_highlighted");
+    private static final Identifier TRADE_ARROW_SPRITE = Touristry.id("trade_arrow");
+    private static final Identifier TRASH_SPRITE = Touristry.id("trash");
+    private static final Identifier TRASH_HIGHLIGHTED_SPRITE = Touristry.id("trash_highlighted");
     //endregion
 
     //region Constants: Labels and positions

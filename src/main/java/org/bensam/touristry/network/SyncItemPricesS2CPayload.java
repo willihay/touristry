@@ -15,7 +15,7 @@ public record SyncItemPricesS2CPayload(
         int containerId,
         List<ItemPrice> itemPrices
 ) implements CustomPacketPayload {
-    public static final Identifier ID = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "item_prices");
+    public static final Identifier ID = Touristry.id("item_prices");
     public static final Type<SyncItemPricesS2CPayload> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, SyncItemPricesS2CPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, SyncItemPricesS2CPayload::containerId,

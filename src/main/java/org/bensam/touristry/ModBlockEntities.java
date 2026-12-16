@@ -3,7 +3,6 @@ package org.bensam.touristry;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.bensam.touristry.block.entity.*;
 
@@ -33,7 +32,7 @@ public final class ModBlockEntities {
     public static void initialize() {
         touristBeacon = Registry.register(
                 BuiltInRegistries.BLOCK_ENTITY_TYPE,
-                Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "tourist_beacon"),
+                Touristry.id("tourist_beacon"),
                 FabricBlockEntityTypeBuilder.create(
                         TouristBeaconBlockEntity::new,
                         ModBlocks.TOURIST_BEACON.get()
@@ -42,7 +41,7 @@ public final class ModBlockEntities {
 
         diningExperience = Registry.register(
                 BuiltInRegistries.BLOCK_ENTITY_TYPE,
-                Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "dining_experience"),
+                Touristry.id("dining_experience"),
                 FabricBlockEntityTypeBuilder.create(
                         DiningExperienceBlockEntity::new,
                         ModBlocks.DINING_EXPERIENCE.get()
@@ -51,7 +50,7 @@ public final class ModBlockEntities {
 
         lodgingExperience = Registry.register(
                 BuiltInRegistries.BLOCK_ENTITY_TYPE,
-                Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "lodging_experience"),
+                Touristry.id("lodging_experience"),
                 FabricBlockEntityTypeBuilder.create(
                         LodgingExperienceBlockEntity::new,
                         ModBlocks.LODGING_EXPERIENCE.get()
@@ -60,7 +59,7 @@ public final class ModBlockEntities {
 
         shoppingExperience = Registry.register(
                 BuiltInRegistries.BLOCK_ENTITY_TYPE,
-                Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "shopping_experience"),
+                Touristry.id("shopping_experience"),
                 FabricBlockEntityTypeBuilder.create(
                         ShoppingExperienceBlockEntity::new,
                         ModBlocks.SHOPPING_EXPERIENCE.get()
@@ -69,7 +68,7 @@ public final class ModBlockEntities {
 
         sightseeingExperience = Registry.register(
                 BuiltInRegistries.BLOCK_ENTITY_TYPE,
-                Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "sightseeing_experience"),
+                Touristry.id("sightseeing_experience"),
                 FabricBlockEntityTypeBuilder.create(
                         SightseeingExperienceBlockEntity::new,
                         ModBlocks.SIGHTSEEING_EXPERIENCE.get()
@@ -78,7 +77,7 @@ public final class ModBlockEntities {
 
         displayShelf = Registry.register(
                 BuiltInRegistries.BLOCK_ENTITY_TYPE,
-                Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "display_shelf"),
+                Touristry.id("display_shelf"),
                 FabricBlockEntityTypeBuilder.create(
                         DisplayShelfBlockEntity::new,
                         ModBlocks.BLACK_GONDOLA_SHELF.get(),

@@ -10,7 +10,7 @@ import org.bensam.touristry.config.ModServerConfig;
 import org.jspecify.annotations.NonNull;
 
 public record SyncServerConfigS2CPayload(ModServerConfig config) implements CustomPacketPayload {
-    public static final Identifier ID = Identifier.fromNamespaceAndPath(Touristry.MOD_ID, "sync_server_config");
+    public static final Identifier ID = Touristry.id("sync_server_config");
     public static final Type<SyncServerConfigS2CPayload> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, SyncServerConfigS2CPayload> STREAM_CODEC =
             ByteBufCodecs.fromCodecWithRegistries(ModServerConfig.CODEC)
