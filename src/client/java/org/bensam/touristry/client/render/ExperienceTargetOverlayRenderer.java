@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.bensam.touristry.ModComponents;
 import org.bensam.touristry.item.ExperienceTargetKeyItem;
-import org.bensam.touristry.menu.ShoppingExperienceMenu;
+import org.bensam.touristry.menu.AbstractExperienceMenu;
 import org.bensam.touristry.tourism.experience.TargetOverlayView;
 import org.bensam.touristry.tourism.experience.TargetView;
 import org.joml.Matrix4f;
@@ -49,7 +49,7 @@ public final class ExperienceTargetOverlayRenderer {
             Quaternionf cameraRotation = cameraRS.orientation;
 
             // Draw targets for the player if they have an experience block UI open.
-            if (minecraft.player.hasContainerOpen() && minecraft.player.containerMenu instanceof ShoppingExperienceMenu menu) {
+            if (minecraft.player.hasContainerOpen() && minecraft.player.containerMenu instanceof AbstractExperienceMenu<?> menu) {
                 List<TargetView> syncedTargets = menu.getSyncedTargets();
                 if (syncedTargets.isEmpty()) {
                     return;
