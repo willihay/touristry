@@ -127,6 +127,11 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
         return Direction.NORTH;
     }
 
+    @Override
+    public int getConcurrentCapacity() {
+        return 2 + super.getConcurrentCapacity(); // dining experiences can comfortably serve at least 2 take-out customers at a time, plus the number of seats they have
+    }
+
     public List<ItemStack> getContentsOfAllPantryContainers(ServerLevel serverLevel, @Nullable TouristItemInterest matchingInterest) {
         List<ItemStack> contents = new ArrayList<>();
 

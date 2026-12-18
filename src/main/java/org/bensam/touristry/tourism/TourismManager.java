@@ -1,8 +1,10 @@
 package org.bensam.touristry.tourism;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Nameable;
 import net.minecraft.world.entity.Entity;
@@ -32,6 +34,8 @@ public class TourismManager {
     public static final Comparator<ScheduledTouristSpawn> SCHEDULED_TOURIST_SPAWN_COMPARATOR =
             Comparator.comparingInt(ScheduledTouristSpawn::timeOfDay);
 
+    private static final boolean ANNOUNCE_DAILY_VISITOR_COUNT = true;
+    private static final int REPUTATION_RADIUS_SQUARED = 150 * 150;
     private static final int SPAWN_ATTEMPTS_PER_BEACON = 8;
 
     private static @Nullable TourismSavedData tourismSavedData;
@@ -180,6 +184,20 @@ public class TourismManager {
         return friendlyTime;
     }
 
+    public static int getHorizontalDistanceSquared(Vec3i pos1, Vec3i pos2) {
+        int dx = pos1.getX() - pos2.getX();
+        int dz = pos1.getZ() - pos2.getZ();
+        return dx * dx + dz * dz;
+    }
+
+    public static float getRecordHighestTouristBudget() {
+        return recordHighestTouristBudget;
+    }
+
+    public static ItemPrice getRecordMostValuablePurchase() {
+        return recordMostValuablePurchase;
+    }
+
     public static Component getTouristBlockNameOrPos(Level level, TouristLocation locationType, BlockPos blockPos) {
         switch (locationType) {
             case BEACON -> {
@@ -209,8 +227,51 @@ public class TourismManager {
                 && today.getDayOfMonth() <= 26;
     }
 
-    public static boolean isLowCameraLightLevel(Level level, BlockPos blockPos) {
+    public static boolean isCameraLightLevelLow(Level level, BlockPos blockPos) {
         return level.getMaxLocalRawBrightness(blockPos) <= 10;
+    }
+
+    public static void recordTouristBudget(float budget) {
+        if (budget > recordHighestTouristBudget) {
+            recordHighestTouristBudget = budget;
+            persistSavedData();
+            logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                    "New record tourist budget: {} emeralds",
+                    String.format("%.2f", budget)
+            );
+        }
+    }
+
+    public static void recordTouristPurchase(ItemPrice itemPrice) {
+        if (itemPrice.cost() == null) {
+            return;
+        }
+
+        // Check for new record for most valuable purchase.
+        if (!itemPrice.cost().isEmpty()) {
+            float value = TouristEconomy.getEmeraldEquivalent(itemPrice.cost());
+            if (value > TouristEconomy.getEmeraldEquivalent(recordMostValuablePurchase.cost())) {
+                recordMostValuablePurchase = itemPrice;
+                persistSavedData();
+                logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                        "New record purchase: {} {} for {} {} worth {} emeralds",
+                        itemPrice.itemForSale().getCount(),
+                        itemPrice.itemForSale().getHoverName().getString(),
+                        itemPrice.cost().getCount(),
+                        itemPrice.cost().getHoverName().getString(),
+                        value
+                );
+            }
+        }
+
+        // Update the world economy.
+        TouristEconomy.recordTouristPurchase(itemPrice);
+    }
+
+    private static void sendMessageToPlayers(ServerLevel serverLevel, Component message) {
+        for (ServerPlayer player : serverLevel.players()) {
+            player.sendSystemMessage(message);
+        }
     }
 
     //region Experience Helpers
@@ -241,14 +302,6 @@ public class TourismManager {
             }
         }
         return null;
-    }
-
-    public static float getRecordHighestTouristBudget() {
-        return recordHighestTouristBudget;
-    }
-
-    public static ItemPrice getRecordMostValuablePurchase() {
-        return recordMostValuablePurchase;
     }
 
     public static @Nullable TouristExperience getTouristExperienceByPos(BlockPos blockPos) {
@@ -304,38 +357,6 @@ public class TourismManager {
         });
     }
 
-    public static void recordTouristBudget(float budget) {
-        if (budget > recordHighestTouristBudget) {
-            recordHighestTouristBudget = budget;
-            persistSavedData();
-            logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "New record tourist budget: {} emeralds", String.format("%.2f", budget));
-        }
-    }
-
-    public static void recordTouristPurchase(ItemPrice itemPrice) {
-        if (itemPrice.cost() == null) {
-            return;
-        }
-
-        // Check for new record for most valuable purchase.
-        if (!itemPrice.cost().isEmpty()) {
-            float value = TouristEconomy.getEmeraldEquivalent(itemPrice.cost());
-            if (value > TouristEconomy.getEmeraldEquivalent(recordMostValuablePurchase.cost())) {
-                recordMostValuablePurchase = itemPrice;
-                persistSavedData();
-                logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "New record purchase: {} {} for {} {} worth {} emeralds",
-                        itemPrice.itemForSale().getCount(),
-                        itemPrice.itemForSale().getHoverName().getString(),
-                        itemPrice.cost().getCount(),
-                        itemPrice.cost().getHoverName().getString(),
-                        value);
-            }
-        }
-
-        // Update the world economy.
-        TouristEconomy.recordTouristPurchase(itemPrice);
-    }
-
     public static void registerTouristExperience(TouristExperience experience) {
         if (experience instanceof BlockEntity blockEntity && blockEntity.getLevel() instanceof ServerLevel serverLevel) {
             if (serverLevel != serverLevel.getServer().overworld()) {
@@ -352,9 +373,12 @@ public class TourismManager {
             // Different UUID at same position - remove the old stale entry
             TouristExperience oldExperience = loadedExperiences.remove(existingUUID);
             if (oldExperience != null) {
-                logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, 
-                    "[TourismManager] Replaced stale registration at {} (old UUID: {}, new UUID: {})", 
-                    experience.getBlockPos().toShortString(), existingUUID, experience.getUUID());
+                logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                        "Replaced stale registration at {} (old UUID: {}, new UUID: {})",
+                        experience.getBlockPos().toShortString(),
+                        existingUUID,
+                        experience.getUUID()
+                );
             }
         }
 
@@ -370,7 +394,7 @@ public class TourismManager {
     }
     //endregion
 
-    //region Tourist Beacon Helpers
+    //region Beacon Helpers
     public static @Nullable TouristBeaconBlockEntity findClosestBeaconEntity(BlockPos pos) {
         TouristBeaconBlockEntity closest = null;
         double closestDistanceSq = Double.MAX_VALUE;
@@ -384,6 +408,21 @@ public class TourismManager {
         }
 
         return closest;
+    }
+
+    public static AreaStats getAreaStatsNearBeacon(TouristBeaconBlockEntity beaconBlockEntity) {
+        BlockPos beaconPos = beaconBlockEntity.getBlockPos();
+        IntSummaryStatistics concurrentCapacities = new IntSummaryStatistics();
+        DoubleSummaryStatistics reputations = new DoubleSummaryStatistics();
+
+        for (TouristExperience touristExperience : loadedExperiences.values()) {
+            if (touristExperience.isOpenForBusiness() && getHorizontalDistanceSquared(beaconPos, touristExperience.getBlockPos()) <= REPUTATION_RADIUS_SQUARED) {
+                concurrentCapacities.accept(touristExperience.getConcurrentCapacity());
+                reputations.accept(touristExperience.getStatistics().getReputation());
+            }
+        }
+
+        return new AreaStats(concurrentCapacities.getAverage(), reputations.getAverage(), reputations.getCount());
     }
 
     public static @Nullable TouristBeaconBlockEntity getBeaconBlockEntity(Level level, BlockPos pos) {
@@ -510,7 +549,12 @@ public class TourismManager {
         if (dayCount > lastDayThreshold || tickHour > lastHourThreshold) {
             lastDayThreshold = dayCount;
             lastHourThreshold = tickHour;
-            logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "Minecraft Day: {}; Time: {}; Ticks: {}", dayCount, getFriendlyTimeOfDay(dayTime, false, false), dayTime);
+            logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                    "Minecraft Day: {}; Time: {}; Ticks: {}",
+                    dayCount,
+                    getFriendlyTimeOfDay(dayTime, false, false),
+                    dayTime
+            );
         }
 
         if (despawnAllTourists) {
@@ -560,33 +604,117 @@ public class TourismManager {
                 .toList();
     }
 
+    private static int getVisitorCount(ServerLevel serverLevel, TouristBeaconBlockEntity beaconBlockEntity) {
+        int maxVisitors = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxSpawnsPerBeaconPerDay();
+        if (maxVisitors <= 0) {
+            return 0;
+        }
+
+        AreaStats areaStats = getAreaStatsNearBeacon(beaconBlockEntity);
+        logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                "Area stats for {} at {}: open experiences: {}; reputation: {}; capacity: {}",
+                beaconBlockEntity.getPlainTextName(),
+                beaconBlockEntity.getBlockPos().toShortString(),
+                areaStats.experienceCount(),
+                String.format("%.2f", areaStats.averageReputation()),
+                String.format("%.2f", areaStats.averageConcurrentCapacity())
+        );
+
+        double normalizedReputation = Math.clamp(areaStats.averageReputation() / TouristReview.MAX_REPUTATION, -1.0, 1.0);
+        double meanVisitors = normalizedReputation < 0
+                ? 1.35 * normalizedReputation
+                : (Math.min(maxVisitors, areaStats.averageConcurrentCapacity()) / 2.0) * normalizedReputation;
+        double stdDev = 2.0 + (0.15 * Math.max(0, meanVisitors));
+        double experienceCountFactor = 0.4 + (0.6 * Math.sqrt(Math.min(areaStats.experienceCount(), 25) / 25.0));
+        double gaussian = serverLevel.getRandom().nextGaussian();
+        double rawCount = (meanVisitors + (gaussian * stdDev)) * experienceCountFactor;
+        int adjustedCount = (int) Math.clamp(Math.ceil(rawCount), 0, maxVisitors);
+
+        logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                "Visitor count factors for {}: meanVisitors: {}; stdDev: {}; experienceCountFactor: {}; gaussian: {}; rawCount: {}; adjustedCount: {}",
+                beaconBlockEntity.getPlainTextName(),
+                String.format("%.4f", meanVisitors),
+                String.format("%.4f", stdDev),
+                String.format("%.4f", experienceCountFactor),
+                String.format("%.4f", gaussian),
+                String.format("%.4f", rawCount),
+                adjustedCount
+        );
+
+        return adjustedCount;
+    }
+
     private static void prepareSpawnTimes(ServerLevel serverLevel, int currentTickTime) {
         pendingSpawns.clear();
         RandomSource random = serverLevel.getRandom();
-        int latestSpawnTimeExclusive = Math.max(1, ModServerConfigManager.getConfig().tourismManagerConfig().getLatestSpawnTimeTicks() + 1) % 24000;
 
-        if (currentTickTime >= latestSpawnTimeExclusive) {
+        // Calculate fraction of remaining window of possible spawn times, based on comparing the earliest spawn time with the latest spawn time,
+        // and taking into account the current time.
+        int latestSpawnTime = Math.max(1, ModServerConfigManager.getConfig().tourismManagerConfig().getLatestSpawnTimeTicks()) % 24000;
+        if (currentTickTime > latestSpawnTime) {
             logActivity(Verbosity.GAMEPLAY_WARNINGS, "Too late in the day to add spawn times");
             return;
         }
 
         int earliestSpawnTime = Math.max(0, ModServerConfigManager.getConfig().tourismManagerConfig().getEarliestSpawnTimeTicks()) % 24000;
         int effectiveStartTime = Math.max(currentTickTime, earliestSpawnTime);
-        int windowLength = Math.max(1, latestSpawnTimeExclusive - earliestSpawnTime);
-        int remainingWindow = Math.max(0, latestSpawnTimeExclusive - effectiveStartTime);
-        double remainingFraction = (double) remainingWindow / windowLength;
-        int spawnCount = Math.max(1, (int) Math.ceil(ModServerConfigManager.getConfig().tourismManagerConfig().getMaxSpawnsPerBeaconPerDay() * remainingFraction));
+        int remainingWindow = Math.max(0, latestSpawnTime - effectiveStartTime + 1);
+        if (remainingWindow == 0) {
+            logActivity(Verbosity.GAMEPLAY_WARNINGS,
+                    "No remaining window in the day to add spawn times (earliest: {}; latest: {})",
+                    getFriendlyTimeOfDay(earliestSpawnTime, false, false),
+                    getFriendlyTimeOfDay(latestSpawnTime, false, false)
+            );
+            return;
+        }
 
-        for (TouristBeaconBlockEntity beaconBlockEntity : getTouristBeacons(serverLevel)) {
+        int maxWindowLength = Math.max(1, latestSpawnTime - earliestSpawnTime + 1);
+        double remainingWindowFraction = (double) remainingWindow / maxWindowLength;
+
+        // Get the list of beacons available for spawning near.
+        List<TouristBeaconBlockEntity> beacons = getTouristBeacons(serverLevel);
+        Collections.shuffle(beacons);
+
+        int totalSpawnCount = 0;
+        List<TouristBeaconBlockEntity> selectedBeacons = new ArrayList<>();
+        for (TouristBeaconBlockEntity beaconBlockEntity : beacons) {
+            // If beacon is closed for business, move on to the next.
             if (!beaconBlockEntity.isOpenForBusiness()) {
                 continue;
             }
-            UUID beaconUUID = beaconBlockEntity.getUUID();
-            BlockPos beaconPos = beaconBlockEntity.getBlockPos();
-            Set<Integer> spawnTimes = new LinkedHashSet<>(spawnCount);
 
-            while (spawnTimes.size() < spawnCount) {
-                spawnTimes.add(random.nextInt(effectiveStartTime, latestSpawnTimeExclusive));
+            // Check if this beacon is too close to others already selected to treat it like a new spawn point.
+            boolean tooClose = false;
+            BlockPos beaconPos = beaconBlockEntity.getBlockPos();
+            for (TouristBeaconBlockEntity selectedBeacon : selectedBeacons) {
+                if (getHorizontalDistanceSquared(beaconPos, selectedBeacon.getBlockPos()) < REPUTATION_RADIUS_SQUARED) {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (tooClose) {
+                continue;
+            }
+
+            // Add it to the list of selected beacons and generate spawn times.
+            selectedBeacons.add(beaconBlockEntity);
+
+            // Get spawn count for this beacon, based on the reputation of nearby experiences, and adjusted by the fraction of the remaining spawn window.
+            int visitorCount = getVisitorCount(serverLevel, beaconBlockEntity);
+            visitorCount = Math.clamp((int) Math.ceil(visitorCount * remainingWindowFraction), 0, visitorCount);
+            totalSpawnCount += visitorCount;
+
+            logActivity(Verbosity.MINOR_EVENTS,
+                    "{} tourists are expected today at {}",
+                    visitorCount,
+                    beaconBlockEntity.getPlainTextName()
+            );
+
+            // Generate all the spawn times and add to the pending spawns list.
+            UUID beaconUUID = beaconBlockEntity.getUUID();
+            Set<Integer> spawnTimes = new LinkedHashSet<>(visitorCount);
+            while (spawnTimes.size() < visitorCount) {
+                spawnTimes.add(random.nextIntBetweenInclusive(effectiveStartTime, latestSpawnTime));
             }
 
             for (int spawnTime : spawnTimes) {
@@ -599,6 +727,21 @@ public class TourismManager {
                         getFriendlyTimeOfDay(spawnTime, false, false)
                 );
             }
+        }
+
+        if (ANNOUNCE_DAILY_VISITOR_COUNT && totalSpawnCount > 0) {
+            int beaconCount = selectedBeacons.size();
+            Component touristCountMessage;
+            if (beaconCount == 1) {
+                touristCountMessage = totalSpawnCount == 1
+                        ? Component.translatable("message.touristry.tourism_manager.daily_tourist_count.single_tourist.single_beacon")
+                        : Component.translatable("message.touristry.tourism_manager.daily_tourist_count.single_beacon", totalSpawnCount);
+            } else {
+                touristCountMessage = totalSpawnCount == 1
+                        ? Component.translatable("message.touristry.tourism_manager.daily_tourist_count.single_tourist", beaconCount)
+                        : Component.translatable("message.touristry.tourism_manager.daily_tourist_count", totalSpawnCount, beaconCount);
+            }
+            sendMessageToPlayers(serverLevel, touristCountMessage);
         }
 
         lastPreparedDay = serverLevel.getDayCount();

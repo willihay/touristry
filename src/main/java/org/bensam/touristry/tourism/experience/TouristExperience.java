@@ -25,6 +25,7 @@ public interface TouristExperience extends Nameable {
     boolean canSpendBudgetHere(); // return true if there are ways for a tourist to spend their budget here, NOT including cost of beds
     @Nullable Goal createGoalForTarget(TouristEntity tourist, ServerLevel serverLevel, ExperienceTarget target);
     Direction getApproachFromDirection();
+    int getConcurrentCapacity();
     ItemStack getEntryFee();
     int getMaxRangeToTarget();
     TouristLocationStats getStatistics();

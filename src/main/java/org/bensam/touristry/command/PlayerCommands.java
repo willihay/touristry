@@ -449,7 +449,7 @@ public final class PlayerCommands {
         if (player != null) {
             Vec3 eyePos = player.position().add(0, player.getEyeHeight(), 0);
             BlockPos eyeBlockPos = BlockPos.containing(eyePos);
-            boolean isLowLight = TourismManager.isLowCameraLightLevel(source.getLevel(), eyeBlockPos);
+            boolean isLowLight = TourismManager.isCameraLightLevelLow(source.getLevel(), eyeBlockPos);
             source.sendSuccess(() -> Component.literal("Current time: " + TourismManager.getFriendlyTimeOfDay(overworld.getDayTime(), true, true) + "; Camera light: " + (isLowLight ? "low" : "normal")), false);
         } else {
             source.sendSuccess(() -> Component.literal("Current time: " + TourismManager.getFriendlyTimeOfDay(overworld.getDayTime(), true, true)), false);

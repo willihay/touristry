@@ -33,6 +33,10 @@
   "message.touristry.tourist_block.status.closed_for_business": "CLOSED for business",
   "message.touristry.tourist_block.targets.ordered": "Tourists visit %s targets in order",
   "message.touristry.tourist_block.targets.randomized": "Tourists visit %s targets randomly",
+  "message.touristry.tourism_manager.daily_tourist_count": "%1$s tourists are expected today visiting %2$s tourist beacons",
+  "message.touristry.tourism_manager.daily_tourist_count.single_beacon": "%1$s tourists are expected today visiting 1 tourist beacon",
+  "message.touristry.tourism_manager.daily_tourist_count.single_tourist": "1 tourist is expected today visiting %s tourist beacons",
+  "message.touristry.tourism_manager.daily_tourist_count.single_tourist.single_beacon": "1 tourist is expected today visiting 1 tourist beacon",
 
   "screen.touristry.tourist_block.tab.beds": "Beds",
   "screen.touristry.tourist_block.tab.food_storage": "Pantry",

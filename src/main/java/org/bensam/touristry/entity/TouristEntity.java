@@ -467,7 +467,7 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
                 this.mind.recordExperience(serverLevel, review);
             }
 
-            // Perform mind housekeeping, if needed.
+            // Perform tourist mind housekeeping, if needed.
             this.mind.onDeath(serverLevel);
         }
 
@@ -640,7 +640,7 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
     private boolean isCameraFlashNeeded() {
         Vec3 eyePos = this.position().add(0, this.getEyeHeight(), 0);
         BlockPos eyeBlockPos = BlockPos.containing(eyePos);
-        return TourismManager.isLowCameraLightLevel(this.level(), eyeBlockPos);
+        return TourismManager.isCameraLightLevelLow(this.level(), eyeBlockPos);
     }
 
     public boolean isEating() {

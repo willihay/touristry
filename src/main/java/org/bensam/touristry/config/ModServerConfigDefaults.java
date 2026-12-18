@@ -8,7 +8,7 @@ public final class ModServerConfigDefaults {
                 ModServerConfig.CURRENT_VERSION,
                 new TourismManagerConfig(
                         Verbosity.LEVEL_2_DIAGNOSTICS,
-                        5,
+                        20,
                         2000,
                         9000,
                         35,
@@ -17,7 +17,7 @@ public final class ModServerConfigDefaults {
                 ),
                 new TouristEntityConfig(
                         Verbosity.LEVEL_2_DIAGNOSTICS,
-                        150
+                        500
                 )
         );
     }

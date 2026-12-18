@@ -12,8 +12,8 @@ public record TouristReview(
         boolean prependTouristName,
         boolean appendTargetNameOrPos
 ) {
-    private static final double MIN_REPUTATION = -100.0;
-    private static final double MAX_REPUTATION = 100.0;
+    public static final double MIN_REPUTATION = -100.0;
+    public static final double MAX_REPUTATION = 100.0;
 
     public static double calculateNewReputation(double currentReputation, VisitResult result) {
         double positiveNormalized = Math.max(0.0, currentReputation) / MAX_REPUTATION;

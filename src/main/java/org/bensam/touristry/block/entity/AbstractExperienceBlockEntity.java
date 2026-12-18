@@ -232,8 +232,9 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
         return contents;
     }
 
-    public int getCurrentCapacity() {
-        return this.currentGuests.size();
+    @Override
+    public int getConcurrentCapacity() {
+        return this.targets.size();
     }
 
     @Override
@@ -433,10 +434,6 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
     @Override
     public boolean hasAvailableBeds() {
         return false;
-    }
-
-    public boolean hasCapacity() {
-        return this.getCurrentCapacity() < this.getMaxCapacity();
     }
 
     @Override

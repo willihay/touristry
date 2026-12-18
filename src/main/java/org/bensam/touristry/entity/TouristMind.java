@@ -42,7 +42,7 @@ public final class TouristMind {
     private static final double MIN_MOOD = -3.0;
     private static final double MAX_MOOD = 4.0;
     private static final int MIN_ACTIVITY_INTERVAL_TICKS = 200;
-    private static final int MAX_ACTIVITY_INTERVAL_TICKS = 1000;
+    private static final int MAX_ACTIVITY_INTERVAL_TICKS = 2000;
     private static final long MIN_TICKS_BEFORE_MAP_TOGGLE = 20;
     private static final int MIN_WAIT_AT_BEACON_AFTER_ARRIVAL_TICKS = 40;
     private static final int MAX_WAIT_AT_BEACON_AFTER_ARRIVAL_TICKS = 80;
@@ -668,7 +668,7 @@ public final class TouristMind {
         this.tourist.clearHeldItem();
         this.lastMapToggleTicks = this.tourist.level().getDayTime();
         if (this.waitTicks <= 0) {
-            this.waitTicks = this.random().nextIntBetweenInclusive(MIN_ACTIVITY_INTERVAL_TICKS, MAX_ACTIVITY_INTERVAL_TICKS);
+            this.waitTicks = this.random().nextIntBetweenInclusive(MIN_ACTIVITY_INTERVAL_TICKS, MAX_ACTIVITY_INTERVAL_TICKS) / 2;
         }
     }
 
