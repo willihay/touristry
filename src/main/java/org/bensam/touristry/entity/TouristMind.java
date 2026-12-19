@@ -379,7 +379,7 @@ public final class TouristMind {
         switch (this.state) {
             case WAITING_AT_BEACON, WANDERING_AT_EXPERIENCE -> {
                 if (this.waitTicks <= 0) {
-                    this.transitionTo(TouristState.CHOOSING_EXPERIENCE_AT_BEACON);
+                    this.transitionTo(TouristState.CHOOSING_EXPERIENCE_NEAR_BEACON);
                 } else {
                     this.waitTicks--;
                     if (this.random().nextFloat() < 0.1f) {
@@ -531,13 +531,13 @@ public final class TouristMind {
             case PLANNING_NEXT_MOVE -> this.planNextMove(serverLevel);
             case TRAVELING_TO_BEACON -> this.beginTravelingToBeacon();
             case WAITING_AT_BEACON, WAITING_AT_EXPERIENCE -> this.beginWaitAtBlock(serverLevel);
-            case CHOOSING_EXPERIENCE_AT_BEACON -> this.chooseExperienceAtBeacon(serverLevel, beaconBlockEntity);
+            case CHOOSING_EXPERIENCE_NEAR_BEACON -> this.chooseExperienceNearBeacon(serverLevel, beaconBlockEntity);
             case CHOOSING_EXPERIENCE_TARGET -> this.chooseExperienceTarget(serverLevel);
             case TRAVELING_TO_EXPERIENCE -> this.beginTravelingToExperienceBlock();
             case ENTERING_EXPERIENCE -> this.enterExperience(serverLevel);
             case WANDERING_WORLD -> this.beginWanderingWorld();
             case WANDERING_AT_BEACON, WANDERING_AT_EXPERIENCE -> this.beginWanderingAtBlock();
-            case DESPAWNING, LOST -> this.deSpawn();
+            case DESPAWNING, LOST -> this.onDespawn(serverLevel);
             default -> { /* not applicable or post-transition handled by tick() handler */ }
         }
     }
@@ -686,6 +686,10 @@ public final class TouristMind {
         if (this.waitTicks <= 0) {
             this.waitTicks = this.random().nextIntBetweenInclusive(MIN_ACTIVITY_INTERVAL_TICKS, MAX_ACTIVITY_INTERVAL_TICKS) / 2;
         }
+        TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                "[TouristMind] Wandering at block for {} ticks",
+                this.waitTicks
+        );
     }
 
     private void beginWanderingWorld() {
@@ -693,6 +697,10 @@ public final class TouristMind {
         this.clearBeaconSession();
         this.tourist.clearHeldItem();
         this.waitTicks = this.random().nextIntBetweenInclusive(MIN_ACTIVITY_INTERVAL_TICKS, MAX_ACTIVITY_INTERVAL_TICKS);
+        TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                "[TouristMind] Wandering world for {} ticks",
+                this.waitTicks
+        );
     }
 
     private @Nullable TouristBeaconBlockEntity chooseClosestBeaconEntity() {
@@ -703,7 +711,7 @@ public final class TouristMind {
         return beaconBlockEntity;
     }
 
-    private void chooseExperienceAtBeacon(ServerLevel serverLevel, TouristBeaconBlockEntity beaconBlockEntity) {
+    private void chooseExperienceNearBeacon(ServerLevel serverLevel, TouristBeaconBlockEntity beaconBlockEntity) {
         if (this.wantsToStayOvernight && this.isTimeForEveningActivity()) {
             this.chooseOvernightLodging(serverLevel, beaconBlockEntity);
             return;
@@ -739,7 +747,7 @@ public final class TouristMind {
         if (experience == null) {
             // Experience was unloaded/removed - remove from list and try again.
             this.availableExperienceUUIDs.removeFirst();
-            this.transitionTo(TouristState.CHOOSING_EXPERIENCE_AT_BEACON);
+            this.transitionTo(TouristState.CHOOSING_EXPERIENCE_NEAR_BEACON);
             return;
         }
 
@@ -801,20 +809,11 @@ public final class TouristMind {
         this.transitionTo(TouristState.TRAVELING_TO_EXPERIENCE);
     }
 
-    private void deSpawn() {
-        if (this.tourist.isSleeping()) {
-            this.tourist.stopSleeping();
-        }
-        this.cancelOvernightReservation();
-        this.tourist.onDespawn();
-        this.transitionTo(TouristState.FINISHED);
-    }
-
     private void enterExperience(ServerLevel serverLevel) {
         TouristExperience experience = TourismManager.getTouristExperienceByPos(this.experienceBlockPos);
 
         if (experience == null) {
-            this.transitionTo(TouristState.CHOOSING_EXPERIENCE_AT_BEACON); // Try next experience.
+            this.transitionTo(TouristState.CHOOSING_EXPERIENCE_NEAR_BEACON); // Try next experience.
             return;
         }
 
@@ -833,7 +832,7 @@ public final class TouristMind {
                     true,
                     true
             ));
-            this.transitionTo(TouristState.CHOOSING_EXPERIENCE_AT_BEACON); // Try next experience.
+            this.transitionTo(TouristState.CHOOSING_EXPERIENCE_NEAR_BEACON); // Try next experience.
             return;
         }
 
@@ -853,7 +852,7 @@ public final class TouristMind {
                         true,
                         true
                 ));
-                this.transitionTo(TouristState.CHOOSING_EXPERIENCE_AT_BEACON); // Try next experience.
+                this.transitionTo(TouristState.CHOOSING_EXPERIENCE_NEAR_BEACON); // Try next experience.
                 return;
             }
 
@@ -871,7 +870,7 @@ public final class TouristMind {
                         true,
                         true
                 ));
-                this.transitionTo(TouristState.CHOOSING_EXPERIENCE_AT_BEACON); // Try next experience.
+                this.transitionTo(TouristState.CHOOSING_EXPERIENCE_NEAR_BEACON); // Try next experience.
                 return;
             }
         }
@@ -962,7 +961,7 @@ public final class TouristMind {
             this.transitionTo(TouristState.WANDERING_AT_EXPERIENCE);
         } else {
             // Choose next experience.
-            this.transitionTo(TouristState.CHOOSING_EXPERIENCE_AT_BEACON);
+            this.transitionTo(TouristState.CHOOSING_EXPERIENCE_NEAR_BEACON);
         }
     }
 
@@ -977,9 +976,7 @@ public final class TouristMind {
         this.transitionTo(TouristState.CHOOSING_EXPERIENCE_TARGET);
     }
 
-    public void onDeath(ServerLevel serverLevel) {
-        this.clearInjectedGoals();
-
+    private void forceDepartCurrentExperience(ServerLevel serverLevel) {
         ExperienceVisit currentVisit = this.experienceTargetTracker.pollFirst();
         if (currentVisit != null) {
             TouristExperience experience = TourismManager.getTouristExperienceById(currentVisit.experienceUUID());
@@ -989,17 +986,23 @@ public final class TouristMind {
         }
     }
 
+    public void onDeath(ServerLevel serverLevel) {
+        this.clearInjectedGoals();
+        this.forceDepartCurrentExperience(serverLevel);
+    }
+
+    private void onDespawn(ServerLevel serverLevel) {
+        if (this.tourist.isSleeping()) {
+            this.tourist.stopSleeping();
+        }
+        this.cancelOvernightReservation();
+        this.tourist.onDespawn(serverLevel);
+        this.transitionTo(TouristState.FINISHED);
+    }
+
     public void onForcedDespawn(ServerLevel serverLevel) {
         this.clearInjectedGoals();
-
-        ExperienceVisit currentVisit = this.experienceTargetTracker.pollFirst();
-        if (currentVisit != null) {
-            TouristExperience experience = TourismManager.getTouristExperienceById(currentVisit.experienceUUID());
-            if (experience != null) {
-                experience.onTouristDeparture(this.tourist, serverLevel, false);
-            }
-        }
-
+        this.forceDepartCurrentExperience(serverLevel);
         this.transitionTo(TouristState.DESPAWNING);
     }
 
@@ -1090,7 +1093,7 @@ public final class TouristMind {
         }
 
         if (!needsToCheckOut) {
-            this.transitionTo(TouristState.CHOOSING_EXPERIENCE_AT_BEACON);
+            this.transitionTo(TouristState.CHOOSING_EXPERIENCE_NEAR_BEACON);
         }
     }
 
@@ -1110,27 +1113,42 @@ public final class TouristMind {
 
         if (!closestBeacons.isEmpty()) {
             TouristBeaconBlockEntity beaconBlockEntity = closestBeacons.get(this.random().nextInt(closestBeacons.size()));
-            this.prepareForJourney(serverLevel, beaconBlockEntity);
+            this.prepareForJourney(beaconBlockEntity);
             return;
         }
 
         this.transitionTo(TouristState.WANDERING_WORLD);
     }
 
-    public void prepareForJourney(ServerLevel serverLevel, @NonNull BlockEntity blockEntity) {
-        if (blockEntity instanceof TouristBeaconBlockEntity) {
+    public void prepareForJourney(@NonNull BlockEntity blockEntity) {
+        if (blockEntity instanceof TouristBeaconBlockEntity beaconBlockEntity) {
             this.clearBeaconSession();
-            this.beaconPos = blockEntity.getBlockPos().immutable();
-            this.visitedBeaconUUIDs.add(((TouristBeaconBlockEntity) blockEntity).getUUID());
-            this.transitionTo(TouristState.CHOOSING_EXPERIENCE_AT_BEACON);
+            this.beaconPos = beaconBlockEntity.getBlockPos().immutable();
+            this.visitedBeaconUUIDs.add(beaconBlockEntity.getUUID());
+            this.transitionTo(TouristState.CHOOSING_EXPERIENCE_NEAR_BEACON);
         } else if (blockEntity instanceof AbstractExperienceBlockEntity experienceBlockEntity) {
             this.beaconPos = null;
             this.experienceBlockPos = experienceBlockEntity.getBlockPos().immutable();
+            this.visitedExperienceUUIDs.add(experienceBlockEntity.getUUID());
             if (experienceBlockEntity.isLodgingExperience()) {
                 this.overnightExperienceUUID = experienceBlockEntity.getUUID();
             }
             this.transitionTo(TouristState.TRAVELING_TO_EXPERIENCE);
         }
+    }
+
+    public void prepareForJourney(@NonNull TouristBeaconBlockEntity beaconBlockEntity, @NonNull AbstractExperienceBlockEntity experienceBlockEntity) {
+        this.clearBeaconSession();
+        this.beaconPos = beaconBlockEntity.getBlockPos().immutable();
+        this.visitedBeaconUUIDs.add(beaconBlockEntity.getUUID());
+
+        this.experienceBlockPos = experienceBlockEntity.getBlockPos().immutable();
+        this.visitedExperienceUUIDs.add(experienceBlockEntity.getUUID());
+        if (experienceBlockEntity.isLodgingExperience()) {
+            this.overnightExperienceUUID = experienceBlockEntity.getUUID();
+        }
+
+        this.transitionTo(TouristState.TRAVELING_TO_EXPERIENCE);
     }
 
     private void prepareToLeaveExperienceEarly() {
@@ -1202,17 +1220,13 @@ public final class TouristMind {
     private void clearBeaconSession() {
         this.resetBeaconJourneyStats();
         this.availableExperienceUUIDs.clear();
+        this.experienceTargetTracker.clear();
         this.experienceBlockPos = null;
         this.targetPos = null;
     }
 
     private void clearExperienceSession() {
-        // Exit any active experiences.
-        ServerLevel serverLevel = (ServerLevel) this.tourist.level();
-        while (!this.experienceTargetTracker.isEmpty()) {
-            this.exitCurrentExperience(serverLevel, VisitResult.UNFAVORABLE, false, null);
-        }
-
+        this.experienceTargetTracker.clear();
         this.targetPos = null;
     }
 
@@ -1368,7 +1382,7 @@ public final class TouristMind {
         }
 
         String logMessageSuffix = switch (state) {
-            case TRAVELING_TO_BEACON, WAITING_AT_BEACON, CHOOSING_EXPERIENCE_AT_BEACON, WANDERING_AT_BEACON,
+            case TRAVELING_TO_BEACON, WAITING_AT_BEACON, CHOOSING_EXPERIENCE_NEAR_BEACON, WANDERING_AT_BEACON,
                  TRAVELING_TO_EXPERIENCE, WAITING_AT_EXPERIENCE, ENTERING_EXPERIENCE, WANDERING_AT_EXPERIENCE,
                  TRAVELING_TO_EXPERIENCE_TARGET, EXPERIENCING_TARGET -> " " + targetName;
             case CHOOSING_EXPERIENCE_TARGET -> " at " + targetName;
@@ -1384,7 +1398,7 @@ public final class TouristMind {
 
     public String getStateTargetName(TouristState state) {
         switch (state) {
-            case TRAVELING_TO_BEACON, WAITING_AT_BEACON, CHOOSING_EXPERIENCE_AT_BEACON, WANDERING_AT_BEACON -> {
+            case TRAVELING_TO_BEACON, WAITING_AT_BEACON, CHOOSING_EXPERIENCE_NEAR_BEACON, WANDERING_AT_BEACON -> {
                 TouristBeaconBlockEntity beaconBlockEntity = TourismManager.getBeaconBlockEntity(this.tourist.level(), this.beaconPos);
                 if (beaconBlockEntity != null) {
                     return beaconBlockEntity.getPlainTextName();

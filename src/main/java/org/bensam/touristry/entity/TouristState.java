@@ -13,7 +13,7 @@ public enum TouristState implements StringRepresentable {
     IDLE(false, false, TouristLocation.WORLD, TouristLocation.WORLD),
     TRAVELING_TO_BEACON(true, false, TouristLocation.WORLD, TouristLocation.BEACON),
     WAITING_AT_BEACON(false, false, TouristLocation.BEACON, TouristLocation.BEACON),
-    CHOOSING_EXPERIENCE_AT_BEACON(true, false, TouristLocation.BEACON, TouristLocation.BEACON),
+    CHOOSING_EXPERIENCE_NEAR_BEACON(true, false, TouristLocation.BEACON, TouristLocation.BEACON),
     TRAVELING_TO_EXPERIENCE(false, true, TouristLocation.BEACON, TouristLocation.EXPERIENCE),
     WAITING_AT_EXPERIENCE(false, false, TouristLocation.EXPERIENCE, TouristLocation.EXPERIENCE),
     ENTERING_EXPERIENCE(false, true, TouristLocation.EXPERIENCE, TouristLocation.EXPERIENCE),

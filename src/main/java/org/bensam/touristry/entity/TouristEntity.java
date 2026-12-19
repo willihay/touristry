@@ -37,6 +37,7 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -655,23 +656,12 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
         return this.mind.getState().isWandering();
     }
 
-    public void onDespawn() {
-        if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(
-                    ParticleTypes.PORTAL,
-                    this.getRandomX(0.5),
-                    this.getRandomY(),
-                    this.getRandomZ(0.5),
-                    15, // # of particles
-                    0.3, 0.4, 0.3, // spread
-                    0.02 // particle speed
-            );
+    public void onDespawn(ServerLevel serverLevel) {
+        serverLevel.gameEvent(GameEvent.TELEPORT, this.position(), GameEvent.Context.of(this));
+        this.playTeleportEffects(serverLevel);
 
-            this.playSound(SoundEvents.ENDERMAN_TELEPORT);
-
-            TourismManager.unregisterTourist(this);
-            this.discard();
-        }
+        TourismManager.unregisterTourist(this);
+        this.discard();
     }
 
     @Override
@@ -684,6 +674,11 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
         }
 
         super.onRemoval(removalReason);
+    }
+
+    public void playTeleportEffects(ServerLevel serverLevel) {
+        serverLevel.broadcastEntityEvent(this, EntityEvent.TELEPORT); // teleport particle effects
+        this.playSound(SoundEvents.ENDERMAN_TELEPORT);
     }
 
     @Override
@@ -730,6 +725,10 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
     @Override
     public void tick() {
         super.tick();
+
+        if (this.isRemoved()) {
+            return;
+        }
 
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
