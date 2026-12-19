@@ -35,8 +35,8 @@ public class TourismManager {
             Comparator.comparingInt(ScheduledTouristSpawn::timeOfDay);
 
     private static final boolean ANNOUNCE_DAILY_VISITOR_COUNT = true;
-    private static final int REPUTATION_RADIUS_SQUARED = 150 * 150;
-    private static final int SPAWN_ATTEMPTS_PER_BEACON = 8;
+    private static final int BEACON_RADIUS_OF_INFLUENCE_SQUARED = 100 * 100;
+    private static final int SPAWN_ATTEMPTS = 8;
 
     private static @Nullable TourismSavedData tourismSavedData;
     private static float recordHighestTouristBudget;
@@ -412,11 +412,13 @@ public class TourismManager {
 
     public static AreaStats getAreaStatsNearBeacon(TouristBeaconBlockEntity beaconBlockEntity) {
         BlockPos beaconPos = beaconBlockEntity.getBlockPos();
+        double radius = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxExperienceDistanceToBeacon();
+        double radiusSq = radius * radius;
         IntSummaryStatistics concurrentCapacities = new IntSummaryStatistics();
         DoubleSummaryStatistics reputations = new DoubleSummaryStatistics();
 
         for (TouristExperience touristExperience : loadedExperiences.values()) {
-            if (touristExperience.isOpenForBusiness() && getHorizontalDistanceSquared(beaconPos, touristExperience.getBlockPos()) <= REPUTATION_RADIUS_SQUARED) {
+            if (touristExperience.isOpenForBusiness() && getHorizontalDistanceSquared(beaconPos, touristExperience.getBlockPos()) <= radiusSq) {
                 concurrentCapacities.accept(touristExperience.getConcurrentCapacity());
                 reputations.accept(touristExperience.getStatistics().getReputation());
             }
@@ -645,8 +647,9 @@ public class TourismManager {
     }
 
     private static void prepareSpawnTimes(ServerLevel serverLevel, int currentTickTime) {
-        pendingSpawns.clear();
         RandomSource random = serverLevel.getRandom();
+        pendingSpawns.clear();
+        pruneInvalidTouristBeacons(serverLevel);
 
         // Calculate fraction of remaining window of possible spawn times, based on comparing the earliest spawn time with the latest spawn time,
         // and taking into account the current time.
@@ -672,7 +675,7 @@ public class TourismManager {
         double remainingWindowFraction = (double) remainingWindow / maxWindowLength;
 
         // Get the list of beacons available for spawning near.
-        List<TouristBeaconBlockEntity> beacons = getTouristBeacons(serverLevel);
+        List<TouristBeaconBlockEntity> beacons = new ArrayList<>(loadedTouristBeacons.values());
         Collections.shuffle(beacons);
 
         int totalSpawnCount = 0;
@@ -686,8 +689,10 @@ public class TourismManager {
             // Check if this beacon is too close to others already selected to treat it like a new spawn point.
             boolean tooClose = false;
             BlockPos beaconPos = beaconBlockEntity.getBlockPos();
+            double radius = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxExperienceDistanceToBeacon();
+            double radiusSq = radius * radius;
             for (TouristBeaconBlockEntity selectedBeacon : selectedBeacons) {
-                if (getHorizontalDistanceSquared(beaconPos, selectedBeacon.getBlockPos()) < REPUTATION_RADIUS_SQUARED) {
+                if (getHorizontalDistanceSquared(beaconPos, selectedBeacon.getBlockPos()) < radiusSq) {
                     tooClose = true;
                     break;
                 }
@@ -797,7 +802,7 @@ public class TourismManager {
 
         tourist.snapTo(spawnPoint, serverLevel.random.nextFloat() * 360.0F, 0.0F);
         tourist.getMind().postInitialize();
-        tourist.getMind().prepareForJourney(serverLevel, beaconPos);
+        tourist.getMind().prepareForJourney(serverLevel, beaconBlockEntity);
         tourist.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(tourist.blockPosition()), EntitySpawnReason.EVENT, null);
         // TODO: Implement random tourist names (ensuring name isn't currently in use)
         tourist.setCustomName(Component.literal("Ned Flanders"));
@@ -847,7 +852,7 @@ public class TourismManager {
         tourist.snapTo(spawnPoint, serverLevel.random.nextFloat() * 360.0F, 0.0F);
         tourist.getMind().postInitialize();
         if (blockEntity != null) {
-            tourist.getMind().prepareForJourney(serverLevel, blockEntity.getBlockPos());
+            tourist.getMind().prepareForJourney(serverLevel, blockEntity);
         }
         tourist.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(tourist.blockPosition()), EntitySpawnReason.COMMAND, null);
         tourist.setCustomName(Component.literal("Tassian Candor"));
@@ -865,7 +870,7 @@ public class TourismManager {
         int minSpawnDistanceToBeacon = Math.max(0, ModServerConfigManager.getConfig().tourismManagerConfig().getMinSpawnDistanceToBeacon());
         int spawnDistanceRangeDelta = Math.max(0, ModServerConfigManager.getConfig().tourismManagerConfig().getMaxSpawnDistanceToBeacon() - minSpawnDistanceToBeacon);
 
-        for (int attempt = 0; attempt < SPAWN_ATTEMPTS_PER_BEACON; attempt++) {
+        for (int attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
             double distance = minSpawnDistanceToBeacon + (random.nextDouble() * spawnDistanceRangeDelta);
             double angle = random.nextDouble() * (Math.PI * 2.0D);
             int offsetX = (int)Math.round(Math.cos(angle) * distance);

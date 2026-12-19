@@ -11,9 +11,9 @@ public final class ModServerConfigDefaults {
                         20,
                         2000,
                         9000,
-                        35,
-                        70,
-                        150
+                        2,
+                        12,
+                        100
                 ),
                 new TouristEntityConfig(
                         Verbosity.LEVEL_2_DIAGNOSTICS,

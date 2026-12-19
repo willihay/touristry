@@ -128,7 +128,7 @@ public final class DebugCommands {
         BlockPos spawnPos = BlockPos.containing(serverPlayer.position().add(horizonLookAngle.normalize().scale(2.0)));
 
         if (TourismManager.trySpawnTourist(source.getLevel(), spawnPos, beaconBlockEntity, false)) {
-            Component message = Component.literal("Spawned tourist for ")
+            Component message = Component.literal("Spawned tourist for random experience at ")
                     .append(beaconBlockEntity.getName().copy())
                     .append(Component.literal(" found @ " + beaconBlockEntity.getBlockPos().toShortString()));
             source.sendSuccess(() -> message, false);

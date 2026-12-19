@@ -74,12 +74,13 @@ public final class TouristMind {
 
     // Beacon-related
     private BlockPos beaconPos;
+    private Set<UUID> visitedBeaconUUIDs = new HashSet<>(); // set of beacons already visited during this trip
 
     // Experience-related
     private BlockPos experienceBlockPos; // position of the current experience block
     private List<UUID> availableExperienceUUIDs = new ArrayList<>(); // experiences at current beacon (cached on arrival)
     private UUID overnightExperienceUUID;
-    private Set<UUID> visitedExperienceUUIDs = new HashSet<>(); // set of experiences already visited at current beacon
+    private Set<UUID> visitedExperienceUUIDs = new HashSet<>(); // experiences already visited today
     private int ticksAtCurrentExperience;
     private boolean hasPreparedToLeaveEarly; // (not persisted)
 
@@ -207,7 +208,12 @@ public final class TouristMind {
             valueOutput.store("OvernightExperience", UUIDUtil.CODEC, this.overnightExperienceUUID);
         }
 
-        // Serialize visited experience set of UUIDs as a list.
+        // Serialize visited beacons as a list.
+        if (!this.visitedBeaconUUIDs.isEmpty()) {
+            valueOutput.store("VisitedBeacons", UUIDUtil.CODEC.listOf(), List.copyOf(this.visitedBeaconUUIDs));
+        }
+
+        // Serialize visited experiences as a list.
         if (!this.visitedExperienceUUIDs.isEmpty()) {
             valueOutput.store("VisitedExperiences", UUIDUtil.CODEC.listOf(), List.copyOf(this.visitedExperienceUUIDs));
         }
@@ -252,14 +258,17 @@ public final class TouristMind {
 
     public void readAdditionalSaveData(ValueInput valueInput) {
         this.beaconPos = valueInput.read("BeaconPos", BlockPos.CODEC).orElse(null);
-        this.state = valueInput.read("State", TouristState.CODEC).orElse(
-                (this.beaconPos != null ? TouristState.TRAVELING_TO_BEACON : TouristState.IDLE));
+        this.state = valueInput.read("State", TouristState.CODEC).orElse(TouristState.WANDERING_WORLD);
 
         this.availableExperienceUUIDs = new ArrayList<>(
                 valueInput.read("AvailableExperiences", UUIDUtil.CODEC.listOf()).orElse(List.of())
         );
 
         this.overnightExperienceUUID = valueInput.read("OvernightExperience", UUIDUtil.CODEC).orElse(null);
+
+        this.visitedBeaconUUIDs = new HashSet<>(
+                valueInput.read("VisitedBeacons", UUIDUtil.CODEC.listOf()).orElse(List.of())
+        );
 
         this.visitedExperienceUUIDs = new HashSet<>(
                 valueInput.read("VisitedExperiences", UUIDUtil.CODEC.listOf()).orElse(List.of())
@@ -693,7 +702,7 @@ public final class TouristMind {
                     .filter(TouristExperience::isOpenForBusiness)
                     .filter(experience -> !experience.isLodgingExperience())
                     .map(TouristExperience::getUUID)
-                    .collect(Collectors.toList());
+                    .collect(Collectors.toCollection(ArrayList::new));
 
             // Shuffle for random order.
             Collections.shuffle(this.availableExperienceUUIDs);
@@ -1075,49 +1084,33 @@ public final class TouristMind {
 
         double maxTravelDistanceToNextBeacon = ModServerConfigManager.getConfig().touristEntityConfig().getMaxTravelDistanceToNextBeacon();
         double maxTravelDistanceToNextBeaconSqr = maxTravelDistanceToNextBeacon * maxTravelDistanceToNextBeacon;
-        if (this.beaconPos == null) {
-            closestBeacons = TourismManager.getTouristBeaconsByDistance(
-                    serverLevel,
-                    this.tourist.blockPosition(),
-                    beaconBlockEntity ->
-                            beaconBlockEntity.isOpenForBusiness()
-                                    && this.tourist.blockPosition().distSqr(beaconBlockEntity.getBlockPos()) <= maxTravelDistanceToNextBeaconSqr
-            );
-        } else {
-            closestBeacons = TourismManager.getTouristBeaconsByDistance(
-                    serverLevel,
-                    this.beaconPos,
-                    beaconBlockEntity ->
-                            !beaconBlockEntity.getBlockPos().equals(this.beaconPos)
-                                    && beaconBlockEntity.isOpenForBusiness()
-                                    && this.tourist.blockPosition().distSqr(beaconBlockEntity.getBlockPos()) <= maxTravelDistanceToNextBeaconSqr
-            );
-        }
+        closestBeacons = TourismManager.getTouristBeaconsByDistance(
+                serverLevel,
+                this.tourist.blockPosition(),
+                beaconBlockEntity ->
+                        !this.visitedBeaconUUIDs.contains(beaconBlockEntity.getUUID())
+                                && beaconBlockEntity.isOpenForBusiness()
+                                && this.tourist.blockPosition().distSqr(beaconBlockEntity.getBlockPos()) <= maxTravelDistanceToNextBeaconSqr
+        );
 
-        int numBeaconsCloseBy = closestBeacons.size();
-        if (numBeaconsCloseBy > 0) {
-            int beaconIndex = 0;
-            if (numBeaconsCloseBy > 1) {
-                beaconIndex = this.random().nextInt(numBeaconsCloseBy);
-            }
-
-            TouristBeaconBlockEntity beaconBlockEntity = closestBeacons.get(beaconIndex);
-            this.beaconPos = beaconBlockEntity.getBlockPos().immutable();
-            this.transitionTo(TouristState.TRAVELING_TO_BEACON);
+        if (!closestBeacons.isEmpty()) {
+            TouristBeaconBlockEntity beaconBlockEntity = closestBeacons.get(this.random().nextInt(closestBeacons.size()));
+            this.prepareForJourney(serverLevel, beaconBlockEntity);
             return;
         }
 
         this.transitionTo(TouristState.WANDERING_WORLD);
     }
 
-    public void prepareForJourney(ServerLevel serverLevel, @NonNull BlockPos target) {
-        BlockEntity blockEntity = serverLevel.getBlockEntity(target);
+    public void prepareForJourney(ServerLevel serverLevel, @NonNull BlockEntity blockEntity) {
         if (blockEntity instanceof TouristBeaconBlockEntity) {
-            this.beaconPos = target.immutable();
-            this.transitionTo(TouristState.TRAVELING_TO_BEACON);
+            this.clearBeaconSession();
+            this.beaconPos = blockEntity.getBlockPos().immutable();
+            this.visitedBeaconUUIDs.add(((TouristBeaconBlockEntity) blockEntity).getUUID());
+            this.transitionTo(TouristState.CHOOSING_EXPERIENCE_AT_BEACON);
         } else if (blockEntity instanceof AbstractExperienceBlockEntity experienceBlockEntity) {
             this.beaconPos = null;
-            this.experienceBlockPos = target.immutable();
+            this.experienceBlockPos = experienceBlockEntity.getBlockPos().immutable();
             if (experienceBlockEntity.isLodgingExperience()) {
                 this.overnightExperienceUUID = experienceBlockEntity.getUUID();
             }
@@ -1173,7 +1166,7 @@ public final class TouristMind {
 
     //region Helper Methods
     public boolean avoidWater() {
-        return this.state == TouristState.WANDERING_AT_BEACON;
+        return this.state == TouristState.WANDERING_AT_EXPERIENCE;
     }
 
     private void cancelOvernightReservation() {
@@ -1194,7 +1187,6 @@ public final class TouristMind {
     private void clearBeaconSession() {
         this.resetBeaconJourneyStats();
         this.availableExperienceUUIDs.clear();
-        this.visitedExperienceUUIDs.clear();
         this.experienceBlockPos = null;
         this.targetPos = null;
     }
