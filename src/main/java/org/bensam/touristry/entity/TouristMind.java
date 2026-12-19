@@ -403,7 +403,14 @@ public final class TouristMind {
             case EXPERIENCING_TARGET -> this.tickExperiencingTarget(serverLevel);
 
             case WANDERING_AT_BEACON, WANDERING_WORLD -> {
-                if (this.waitTicks <= 0 || this.isTimeForEveningActivity()) {
+                if (this.isTimeForEveningActivity()) {
+                    TouristBeaconBlockEntity beaconBlockEntity = this.chooseClosestBeaconEntity();
+                    if (beaconBlockEntity != null) {
+                        this.chooseOvernightLodging(serverLevel, beaconBlockEntity);
+                    } else {
+                        this.transitionTo(TouristState.DESPAWNING);
+                    }
+                } else if (this.waitTicks <= 0) {
                     this.transitionTo(TouristState.PLANNING_NEXT_MOVE);
                 } else {
                     this.waitTicks--;
@@ -686,6 +693,14 @@ public final class TouristMind {
         this.clearBeaconSession();
         this.tourist.clearHeldItem();
         this.waitTicks = this.random().nextIntBetweenInclusive(MIN_ACTIVITY_INTERVAL_TICKS, MAX_ACTIVITY_INTERVAL_TICKS);
+    }
+
+    private @Nullable TouristBeaconBlockEntity chooseClosestBeaconEntity() {
+        TouristBeaconBlockEntity beaconBlockEntity = TourismManager.findClosestBeaconEntity(this.tourist.blockPosition());
+        if (beaconBlockEntity != null) {
+            this.beaconPos = beaconBlockEntity.getBlockPos();
+        }
+        return beaconBlockEntity;
     }
 
     private void chooseExperienceAtBeacon(ServerLevel serverLevel, TouristBeaconBlockEntity beaconBlockEntity) {
