@@ -75,6 +75,8 @@ public final class PlayerCommands {
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("nextDay")
                         .executes(ctx -> setTimeNextDay(ctx.getSource())))
+                .then(Commands.literal("nextSpawn")
+                        .executes(ctx -> setTimeNextSpawn(ctx.getSource())))
                 .then(Commands.literal("nextSunrise")
                         .executes(ctx -> setTimeNextSunrise(ctx.getSource())))
                 .then(Commands.literal("nextSunset")
@@ -460,8 +462,20 @@ public final class PlayerCommands {
     private static int setTimeNextDay(CommandSourceStack source) {
         long currentDay = source.getServer().overworld().getDayTime() / 24000L;
         long newDayTime = (currentDay + 1L) * 24000L;
-        setTime(source, newDayTime);
-        return (int) (source.getLevel().getDayTime() % 24000L);
+        return setTime(source, newDayTime);
+    }
+
+    private static int setTimeNextSpawn(CommandSourceStack source) {
+        List<TourismManager.ScheduledTouristSpawn> pendingSpawns = TourismManager.getPendingSpawns();
+        if (pendingSpawns.isEmpty()) {
+            source.sendSuccess(() -> Component.literal("No pending tourist spawns"), false);
+            return (int) (source.getLevel().getDayTime() % 24000L);
+        }
+
+        TourismManager.ScheduledTouristSpawn nextSpawn = pendingSpawns.getFirst();
+        long currentDayTime = source.getServer().overworld().getDayTime();
+        long currentDay = currentDayTime / 24000L;
+        return setTime(source, (currentDay * 24000L) + nextSpawn.timeOfDay());
     }
 
     private static int setTimeNextSunrise(CommandSourceStack source) {
@@ -469,11 +483,10 @@ public final class PlayerCommands {
         long currentDay = currentDayTime / 24000L;
         long currentTickTime = currentDayTime % 24000L;
         if (currentTickTime <= 23000L) {
-            setTime(source, (currentDay * 24000L) + 23000L);
+            return setTime(source, (currentDay * 24000L) + 23000L);
         } else {
-            setTime(source, ((currentDay + 1L) * 24000L) + 23000L);
+            return setTime(source, ((currentDay + 1L) * 24000L) + 23000L);
         }
-        return (int) (source.getLevel().getDayTime() % 24000L);
     }
 
     private static int setTimeNextSunset(CommandSourceStack source) {
@@ -481,19 +494,19 @@ public final class PlayerCommands {
         long currentDay = currentDayTime / 24000L;
         long currentTickTime = currentDayTime % 24000L;
         if (currentTickTime <= 12000L) {
-            setTime(source, (currentDay * 24000L) + 12000L);
+            return setTime(source, (currentDay * 24000L) + 12000L);
         } else {
-            setTime(source, ((currentDay + 1L) * 24000L) + 12000L);
+            return setTime(source, ((currentDay + 1L) * 24000L) + 12000L);
         }
-        return (int) (source.getLevel().getDayTime() % 24000L);
     }
 
-    private static void setTime(CommandSourceStack source, long newTime) {
+    private static int setTime(CommandSourceStack source, long newTime) {
         for (ServerLevel serverLevel : source.getServer().getAllLevels()) {
             serverLevel.setDayTime(newTime);
         }
 
         source.getServer().forceTimeSynchronization();
         source.sendSuccess(() -> Component.literal("Time change: " + TourismManager.getFriendlyTimeOfDay(newTime, true, true)), true);
+        return (int) (source.getLevel().getDayTime() % 24000L);
     }
 }
