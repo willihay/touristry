@@ -460,10 +460,7 @@ public final class TouristMind {
     }
 
     private void tickIdle(ServerLevel serverLevel) {
-        // TODO: remove temp debug code
-        if (serverLevel.getDayTime() % 100L == 0L) {
-            this.isHungry = true;
-        }
+        // add test code here
     }
     //endregion
 
@@ -537,7 +534,7 @@ public final class TouristMind {
             case ENTERING_EXPERIENCE -> this.enterExperience(serverLevel);
             case WANDERING_WORLD -> this.beginWanderingWorld();
             case WANDERING_AT_BEACON, WANDERING_AT_EXPERIENCE -> this.beginWanderingAtBlock();
-            case DESPAWNING, LOST -> this.onDespawn(serverLevel);
+            case DESPAWNING -> this.onDespawn(serverLevel);
             default -> { /* not applicable or post-transition handled by tick() handler */ }
         }
     }
@@ -794,9 +791,7 @@ public final class TouristMind {
                 .filter(TouristExperience::isOpenForBusiness)
                 .filter(TouristExperience::hasAvailableBeds)
                 .map(TouristExperience::getUUID)
-                .collect(Collectors.toList());
-
-        candidates.removeAll(this.visitedExperienceUUIDs);
+                .toList();
 
         if (candidates.isEmpty()) {
             this.transitionTo(TouristState.DESPAWNING);
@@ -1020,7 +1015,7 @@ public final class TouristMind {
         if (this.state == TouristState.TRAVELING_TO_EXPERIENCE_TARGET) {
             this.updateMood(VisitResult.LOST);
             if (this.experienceTargetTracker.isEmpty() || this.currentExperienceTarget == null) {
-                Component experienceMessage = Component.literal("got lost travelling in");
+                Component experienceMessage = Component.literal("got lost traveling in");
                 this.exitCurrentExperience(serverLevel, VisitResult.LOST, false, experienceMessage);
             }
             // Let the experience update the current visit upon tourist lost.
@@ -1028,7 +1023,7 @@ public final class TouristMind {
             ExperienceVisit currentVisit = this.experienceTargetTracker.peekFirst();
             TouristExperience experience = TourismManager.getTouristExperienceById(currentVisit.experienceUUID());
             if (experience != null) {
-                String lostMessage = "got lost travelling to target " + target.getDisplayName(serverLevel).getString() + " at " + experience.getDisplayName().getString();
+                String lostMessage = "got lost traveling to target " + target.getDisplayName(serverLevel).getString() + " at " + experience.getDisplayName().getString();
                 TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[TouristMind] {} {}",
                         this.tourist.getDisplayName().getString(),
                         lostMessage);
@@ -1038,14 +1033,11 @@ public final class TouristMind {
                 this.transitionTo(TouristState.CHOOSING_EXPERIENCE_TARGET);
             } else {
                 // If the experience is not loaded, then default to exiting the current experience.
-                Component lostMessage = Component.literal("got lost travelling to target ")
+                Component lostMessage = Component.literal("got lost traveling to target ")
                         .append(target.getDisplayName(serverLevel))
                         .append(" at");
                 this.exitCurrentExperience(serverLevel, VisitResult.LOST, false, lostMessage);
             }
-        } else if (this.state == TouristState.TRAVELING_TO_EXPERIENCE) {
-            Component experienceMessage = Component.literal("got lost travelling to");
-            this.exitCurrentExperience(serverLevel, VisitResult.LOST, false, experienceMessage);
         } else {
             this.updateMood(VisitResult.LOST);
             this.recordExperience(serverLevel, new TouristReview(
@@ -1053,10 +1045,20 @@ public final class TouristMind {
                     VisitResult.LOST,
                     true,
                     true,
-                    Component.literal("got lost travelling to"),
+                    Component.literal("got lost traveling to"),
                     true,
-                    true));
-            this.transitionTo(TouristState.LOST);
+                    true
+            ));
+
+            if (this.state == TouristState.TRAVELING_TO_EXPERIENCE) {
+                TouristExperience experience = TourismManager.getTouristExperienceByPos(this.experienceBlockPos);
+                if (experience != null) {
+                    this.visitedExperienceUUIDs.add(experience.getUUID());
+                }
+                this.transitionTo(TouristState.CHOOSING_EXPERIENCE_NEAR_BEACON);
+            } else {
+                this.transitionTo(TouristState.PLANNING_NEXT_MOVE);
+            }
         }
     }
 
@@ -1129,7 +1131,6 @@ public final class TouristMind {
         } else if (blockEntity instanceof AbstractExperienceBlockEntity experienceBlockEntity) {
             this.beaconPos = null;
             this.experienceBlockPos = experienceBlockEntity.getBlockPos().immutable();
-            this.visitedExperienceUUIDs.add(experienceBlockEntity.getUUID());
             if (experienceBlockEntity.isLodgingExperience()) {
                 this.overnightExperienceUUID = experienceBlockEntity.getUUID();
             }
@@ -1143,7 +1144,6 @@ public final class TouristMind {
         this.visitedBeaconUUIDs.add(beaconBlockEntity.getUUID());
 
         this.experienceBlockPos = experienceBlockEntity.getBlockPos().immutable();
-        this.visitedExperienceUUIDs.add(experienceBlockEntity.getUUID());
         if (experienceBlockEntity.isLodgingExperience()) {
             this.overnightExperienceUUID = experienceBlockEntity.getUUID();
         }

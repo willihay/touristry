@@ -448,7 +448,7 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
             MutableComponent experienceMessage = damageSource.getLocalizedDeathMessage(this).copy();
             VisitResult visitResult = null;
             if (this.isTraveling()) {
-                experienceMessage.append(Component.literal(" while travelling to"));
+                experienceMessage.append(Component.literal(" while traveling to"));
                 visitResult = VisitResult.KILLED_EN_ROUTE;
             } else if (this.isAtTouristLocation()) {
                 experienceMessage.append(Component.literal(" while at"));
@@ -605,7 +605,7 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
             if (!this.mind.hasReportedHurtEnRoute()) {
                 visitResult = VisitResult.HURT_EN_ROUTE;
                 this.mind.updateMood(visitResult);
-                experienceMessage.append(Component.literal(" while travelling to"));
+                experienceMessage.append(Component.literal(" while traveling to"));
             }
         } else if (this.isAtTouristLocation()) {
             if (!this.mind.hasReportedHurtOnPremises()) {

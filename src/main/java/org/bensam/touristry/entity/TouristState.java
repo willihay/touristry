@@ -25,7 +25,6 @@ public enum TouristState implements StringRepresentable {
     WANDERING_WORLD(false, false, TouristLocation.WORLD, TouristLocation.WORLD),
     PLANNING_NEXT_MOVE(false, false, TouristLocation.WORLD, TouristLocation.WORLD),
     DESPAWNING(false, false, TouristLocation.WORLD, TouristLocation.WORLD),
-    LOST(false, false, TouristLocation.WORLD, TouristLocation.WORLD),
     FINISHED(false, false, TouristLocation.WORLD, TouristLocation.WORLD);
 
     public static final Codec<TouristState> CODEC = StringRepresentable.fromEnum(TouristState::values);
