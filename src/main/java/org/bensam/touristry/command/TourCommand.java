@@ -82,7 +82,7 @@ public final class TourCommand {
             throw new SimpleCommandExceptionType(Component.literal("No player position available")).create();
         }
 
-        AbstractExperienceBlockEntity experienceBlockEntity = TourismManager.findClosestExperienceEntity(serverPlayer.blockPosition());
+        AbstractExperienceBlockEntity experienceBlockEntity = TourismManager.findClosestExperience(serverPlayer.blockPosition());
         if (experienceBlockEntity == null) {
             throw new SimpleCommandExceptionType(Component.literal("No experience block found in dimension")).create();
         }

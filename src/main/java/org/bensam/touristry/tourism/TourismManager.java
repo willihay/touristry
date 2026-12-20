@@ -275,7 +275,7 @@ public class TourismManager {
     }
 
     //region Experience Helpers
-    public static @Nullable AbstractExperienceBlockEntity findClosestExperienceEntity(BlockPos pos) {
+    public static @Nullable AbstractExperienceBlockEntity findClosestExperience(BlockPos pos) {
         TouristExperience closestExperience = null;
         double closestDistanceSq = Double.MAX_VALUE;
 
@@ -813,8 +813,14 @@ public class TourismManager {
 
         // Choose whether tourist travels to the closest experience or chooses a random experience.
         if (serverLevel.getRandom().nextDouble() < 0.75) {
-            AbstractExperienceBlockEntity experienceBlockEntity = findClosestExperienceEntity(beaconPos);
-            if (experienceBlockEntity != null && experienceBlockEntity.isOpenForBusiness()) {
+            double radius = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxExperienceDistanceToBeacon();
+            double radiusSq = radius * radius;
+            AbstractExperienceBlockEntity experienceBlockEntity = findClosestExperience(spawnPoint);
+            if (experienceBlockEntity != null
+                    && experienceBlockEntity.isOpenForBusiness()
+                    && !experienceBlockEntity.isLodgingExperience()
+                    && spawnPoint.distSqr(experienceBlockEntity.getBlockPos()) <= radiusSq
+            ) {
                 tourist.getMind().prepareForJourney(beaconBlockEntity, experienceBlockEntity);
             } else {
                 tourist.getMind().prepareForJourney(beaconBlockEntity);
