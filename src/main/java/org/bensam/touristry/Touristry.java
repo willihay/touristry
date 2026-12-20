@@ -17,10 +17,7 @@ import net.minecraft.world.level.Level;
 import org.bensam.touristry.block.TouristBeaconBlock;
 import org.bensam.touristry.block.AbstractExperienceBlock;
 import org.bensam.touristry.command.TourCommand;
-import org.bensam.touristry.config.ClothingOptionsLoader;
-import org.bensam.touristry.config.ModServerConfigManager;
-import org.bensam.touristry.config.ModServerConfigSync;
-import org.bensam.touristry.config.SyncedClientConfig;
+import org.bensam.touristry.config.*;
 import org.bensam.touristry.item.ExperienceTargetKeyItem;
 import org.bensam.touristry.network.ExperienceServerPackets;
 import org.bensam.touristry.tourism.ExperienceTargetOverlaySyncManager;
@@ -64,8 +61,9 @@ public class Touristry implements ModInitializer {
 		ExperienceServerPackets.registerServerReceivers();
 		ExperienceTargetOverlaySyncManager.initialize();
 
-		// Register server-side resource loader.
+		// Register server-side resource loaders.
 		ResourceLoader.get(PackType.SERVER_DATA).registerReloader(ClothingOptionsLoader.ID, new ClothingOptionsLoader());
+        ResourceLoader.get(PackType.SERVER_DATA).registerReloader(TouristNamesLoader.ID, new TouristNamesLoader());
 
 		ServerWorldEvents.LOAD.register((server, serverLevel) -> {
 			if (serverLevel == server.overworld()) {

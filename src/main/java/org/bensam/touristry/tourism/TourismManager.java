@@ -29,13 +29,12 @@ import java.time.Month;
 import java.util.*;
 import java.util.function.Predicate;
 
-public class TourismManager {
+public final class TourismManager {
     public record ScheduledTouristSpawn(int timeOfDay, UUID beaconUUID) {}
     public static final Comparator<ScheduledTouristSpawn> SCHEDULED_TOURIST_SPAWN_COMPARATOR =
             Comparator.comparingInt(ScheduledTouristSpawn::timeOfDay);
 
     private static final boolean ANNOUNCE_DAILY_VISITOR_COUNT = true;
-    private static final int BEACON_RADIUS_OF_INFLUENCE_SQUARED = 100 * 100;
     private static final int SPAWN_ATTEMPTS = 8;
 
     private static @Nullable TourismSavedData tourismSavedData;
@@ -830,8 +829,10 @@ public class TourismManager {
         }
 
         tourist.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(tourist.blockPosition()), EntitySpawnReason.EVENT, null);
-        // TODO: Implement random tourist names (ensuring name isn't currently in use)
-        tourist.setCustomName(Component.literal("Ned Flanders"));
+
+        String name = TouristNameGenerator.generateName(serverLevel.getRandom());
+        tourist.setCustomName(Component.literal(name));
+
         serverLevel.addFreshEntity(tourist);
         tourist.playTeleportEffects(serverLevel);
     }
@@ -882,7 +883,10 @@ public class TourismManager {
             tourist.getMind().prepareForJourney(blockEntity);
         }
         tourist.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(tourist.blockPosition()), EntitySpawnReason.COMMAND, null);
-        tourist.setCustomName(Component.literal("Tassian Candor"));
+
+        String name = TouristNameGenerator.generateName(serverLevel.getRandom());
+        tourist.setCustomName(Component.literal(name));
+
         serverLevel.addFreshEntity(tourist);
         tourist.playTeleportEffects(serverLevel);
         return true;
