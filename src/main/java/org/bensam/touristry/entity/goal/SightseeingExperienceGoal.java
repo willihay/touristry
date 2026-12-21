@@ -23,9 +23,12 @@ public class SightseeingExperienceGoal extends LookAtTargetGoal {
     public void start() {
         super.start();
 
-        TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Starting sightseeing at target for {} ticks",
-                this.getClass().getSimpleName(),
-                this.durationAtTarget);
+        TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                this,
+                "{} is starting sightseeing at target for {} ticks",
+                this.tourist.getName().getString(),
+                this.durationAtTarget
+        );
     }
 
     @Override

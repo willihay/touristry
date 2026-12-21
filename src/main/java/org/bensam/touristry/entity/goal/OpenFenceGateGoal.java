@@ -195,8 +195,12 @@ public class OpenFenceGateGoal extends Goal {
     }
 
     private void logGate(String action, BlockPos pos) {
-        TouristEntity.logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "[{}] {} ({}) {} gate at {}",
-                this.getClass().getSimpleName(), this.mob.getDisplayName().getString(),
-                this.mob.getUUID(), action, pos.toShortString());
+        TouristEntity.logGoalActivity(Verbosity.LEVEL_1_DIAGNOSTICS,
+                this,
+                "{} {} gate at {}",
+                this.mob.getName().getString(),
+                action,
+                pos.toShortString()
+        );
     }
 }

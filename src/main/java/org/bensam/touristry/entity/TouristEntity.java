@@ -2,7 +2,6 @@ package org.bensam.touristry.entity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -107,7 +106,12 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
         this.getNavigation().setCanOpenDoors(true);
         this.getNavigation().setCanFloat(true);
         this.getNavigation().setRequiredPathLength(DEFAULT_NAV_PATH_LENGTH);
-        logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "Constructed tourist {} base={} clothing={}", this.uuid, this.baseModelVariant, this.clothingVariantKey);
+        logActivity(Verbosity.LEVEL_1_DIAGNOSTICS,
+                "Constructed tourist {} base={} clothing={}",
+                this.uuid,
+                this.baseModelVariant,
+                this.clothingVariantKey
+        );
     }
 
     // Instance creation helpers
@@ -189,7 +193,13 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
     // Persistence methods
     @Override
     protected void addAdditionalSaveData(ValueOutput valueOutput) {
-        logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "Saving tourist {} base={} clothing={}", this.uuid, this.baseModelVariant, this.clothingVariantKey);
+        logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                "Saving {} ({}) base={} clothing={}",
+                this.getName().getString(),
+                this.uuid,
+                this.baseModelVariant,
+                this.clothingVariantKey
+        );
         super.addAdditionalSaveData(valueOutput);
         valueOutput.putInt("BaseModelVariant", this.baseModelVariant);
         valueOutput.putString("ClothingVariantKey", this.clothingVariantKey);
@@ -213,7 +223,14 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
         this.shoppingBag = new ArrayList<>(
                 valueInput.read("ShoppingBag", ItemPrice.CODEC.listOf()).orElse(List.of())
         );
-        logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "Loaded tourist {} base={} clothing={}", this.uuid, this.baseModelVariant, this.clothingVariantKey);
+
+        logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                "Loaded {} ({}) base={} clothing={}",
+                this.getName().getString(),
+                this.uuid,
+                this.baseModelVariant,
+                this.clothingVariantKey
+        );
 
         this.mind.readAdditionalSaveData(valueInput);
 
@@ -330,30 +347,50 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
     // Logging helpers
     public static void logActivity(Verbosity verbosityLevel, String message) {
         Verbosity verbosityConfig = ModServerConfigManager.getConfig().touristEntityConfig().getVerbosityLevel();
+        String format = "[TouristEntity] {}";
+
         if (verbosityLevel == Verbosity.ERRORS) {
-            Touristry.LOGGER.error("[TouristEntity] {}", message);
+            Touristry.LOGGER.error(format, message);
         } else if (verbosityLevel == Verbosity.GAMEPLAY_WARNINGS) {
-            Touristry.LOGGER.warn("[TouristEntity] {}", message);
+            Touristry.LOGGER.warn(format, message);
         } else if (verbosityLevel.ordinal() <= verbosityConfig.ordinal()) {
-            Touristry.LOGGER.info("[TouristEntity] {}", message);
+            Touristry.LOGGER.info(format, message);
         }
     }
 
     public static void logActivity(Verbosity verbosityLevel, String message, Object... args) {
         Verbosity verbosityConfig = ModServerConfigManager.getConfig().touristEntityConfig().getVerbosityLevel();
+        String format = "[TouristEntity] " + message;
+
         if (verbosityLevel == Verbosity.ERRORS) {
-            Touristry.LOGGER.error("[TouristEntity] " + message, args);
+            Touristry.LOGGER.error(format, args);
         } else if (verbosityLevel == Verbosity.GAMEPLAY_WARNINGS) {
-            Touristry.LOGGER.warn("[TouristEntity] " + message, args);
+            Touristry.LOGGER.warn(format, args);
         } else if (verbosityLevel.ordinal() <= verbosityConfig.ordinal()) {
-            Touristry.LOGGER.info("[TouristEntity] " + message, args);
+            Touristry.LOGGER.info(format, args);
+        }
+    }
+
+    public static void logGoalActivity(Verbosity verbosityLevel, Goal goal, String message, Object... args) {
+        Verbosity verbosityConfig = ModServerConfigManager.getConfig().touristEntityConfig().getVerbosityLevel();
+        String format = "[TouristEntity] [" + goal.getClass().getSimpleName() + "] " + message;
+
+        if (verbosityLevel == Verbosity.ERRORS) {
+            Touristry.LOGGER.error(format, args);
+        } else if (verbosityLevel == Verbosity.GAMEPLAY_WARNINGS) {
+            Touristry.LOGGER.warn(format, args);
+        } else if (verbosityLevel.ordinal() <= verbosityConfig.ordinal()) {
+            Touristry.LOGGER.info(format, args);
         }
     }
 
     // Other helpers
     public void addToShoppingBag(ItemPrice newItem) {
         if (newItem.cost() == null) {
-            logActivity(Verbosity.ERRORS, "Cannot add null cost item to shopping bag in addToShoppingBag(). Caller should lookup default cost first.");
+            logActivity(Verbosity.ERRORS,
+                    "{} cannot add null cost item to shopping bag in addToShoppingBag(); caller should lookup default cost first",
+                    this.getName().getString()
+            );
             return;
         }
 
@@ -666,7 +703,12 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
 
     @Override
     public void onRemoval(Entity.@NonNull RemovalReason removalReason) {
-        logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "Tourist {} removed because {}", this.getUUID(), removalReason);
+        logActivity(Verbosity.LEVEL_1_DIAGNOSTICS,
+                "{} ({}) removed because {}",
+                this.getName().getString(),
+                this.getUUID(),
+                removalReason
+        );
 
         if (this.level() instanceof ServerLevel) {
             TourismManager.unregisterTourist(this);

@@ -88,16 +88,22 @@ public class MoveToTargetGoal extends Goal {
         } else {
             BlockPos surfacePos = this.findSurfacePosition(this.navPos);
             if (surfacePos == null) {
-                TouristEntity.logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "[{}] No nearby surface for navigation position {}, using target position {}",
-                        this.getClass().getSimpleName(),
+                TouristEntity.logGoalActivity(Verbosity.LEVEL_1_DIAGNOSTICS,
+                        this,
+                        "{} has no nearby surface for navigation position {}, using target position {}",
+                        this.tourist.getName().getString(),
                         this.navPos.toShortString(),
-                        this.targetPos.toShortString());
+                        this.targetPos.toShortString()
+                );
                 this.navPos = this.targetPos;
             } else if (!surfacePos.equals(this.navPos)) {
-                TouristEntity.logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "[{}] Adjusted navigation position {} to surface position {}",
-                        this.getClass().getSimpleName(),
+                TouristEntity.logGoalActivity(Verbosity.LEVEL_1_DIAGNOSTICS,
+                        this,
+                        "{} adjusted navigation position {} to surface position {}",
+                        this.tourist.getName().getString(),
                         this.navPos.toShortString(),
-                        surfacePos.toShortString());
+                        surfacePos.toShortString()
+                );
                 this.navPos = surfacePos;
             }
 
@@ -125,14 +131,18 @@ public class MoveToTargetGoal extends Goal {
 
         String targetName = this.tourist.getMind().getStateTargetName();
         if (!targetName.isEmpty()) {
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Starting navigation to {}, navigating to {}",
-                    this.getClass().getSimpleName(),
+            TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                    this,
+                    "{} is navigating to {} via navigation position at {}",
+                    this.tourist.getName().getString(),
                     targetName,
                     this.navPos.toShortString()
             );
         } else {
-            TouristEntity.logActivity(Verbosity.GAMEPLAY_WARNINGS, "[{}] Starting navigation to unknown target, navigating to {}",
-                    this.getClass().getSimpleName(),
+            TouristEntity.logGoalActivity(Verbosity.GAMEPLAY_WARNINGS,
+                    this,
+                    "{} is navigating to unknown target via navigation position at {}",
+                    this.tourist.getName().getString(),
                     this.navPos.toShortString()
             );
         }
@@ -274,18 +284,18 @@ public class MoveToTargetGoal extends Goal {
         }
 
         if (path == null) {
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
-                    "[{}] Unable to start path for {} toward {}",
-                    this.getClass().getSimpleName(),
-                    this.tourist.getDisplayName().getString(),
+            TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                    this,
+                    "{} was unable to start path toward {}",
+                    this.tourist.getName().getString(),
                     destination.toShortString());
         } else {
             if (!this.verboseLogging) {
                 if (!path.canReach()) {
-                    TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
-                            "[{}] Following partial path for {} toward {}",
-                            this.getClass().getSimpleName(),
-                            this.tourist.getDisplayName().getString(),
+                    TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                            this,
+                            "{} is following partial path toward {}",
+                            this.tourist.getName().getString(),
                             destination.toShortString());
                 }
             } else {
@@ -298,11 +308,10 @@ public class MoveToTargetGoal extends Goal {
                     nodes.add("...");
                 }
 
-                TouristEntity.logActivity(this.currentVerbosityLevel,
-                        "[{}] {} ({}) path expansionLevel={}/{} destination={} accuracy={} pathTarget={} canReach={} end={} nodes=[{}]",
-                        this.getClass().getSimpleName(),
-                        this.tourist.getDisplayName().getString(),
-                        this.tourist.getUUID(),
+                TouristEntity.logGoalActivity(this.currentVerbosityLevel,
+                        this,
+                        "{} path expansionLevel={}/{} destination={} accuracy={} pathTarget={} canReach={} end={} nodes=[{}]",
+                        this.tourist.getName().getString(),
                         expansionLevel,
                         MAX_NAV_EXPANSION_LEVEL,
                         destination.toShortString(),
@@ -427,8 +436,10 @@ public class MoveToTargetGoal extends Goal {
         }
 
         BlockPos chosen = best != null ? best : this.targetPos;
-        TouristEntity.logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "[{}] No line of sight to target {} from {}, using {} position {}",
-                this.getClass().getSimpleName(),
+        TouristEntity.logGoalActivity(Verbosity.LEVEL_1_DIAGNOSTICS,
+                this,
+                "{} has no line of sight to target {} from {}, using {} position {}",
+                this.tourist.getName().getString(),
                 this.targetPos.toShortString(),
                 idealPos.toShortString(),
                 best != null ? "alternative" : "target",
@@ -470,11 +481,10 @@ public class MoveToTargetGoal extends Goal {
     }
 
     private void logNavigationEnd(String reason) {
-        TouristEntity.logActivity(this.currentVerbosityLevel,
-                "[{}] {} ({}) navigation ended: {} time={} pos={} expansionLevel={}/{} isStuck={} lastPos={} lastNode={}/{} at {} lastHorizontalCollision={}",
-                this.getClass().getSimpleName(),
-                this.tourist.getDisplayName().getString(),
-                this.tourist.getUUID(),
+        TouristEntity.logGoalActivity(this.currentVerbosityLevel,
+                this,
+                "{} ended navigation because {} time={} pos={} expansionLevel={}/{} isStuck={} lastPos={} lastNode={}/{} at {} lastHorizontalCollision={}",
+                this.tourist.getName().getString(),
                 reason,
                 this.tourist.level().getGameTime(),
                 this.tourist.position(),
@@ -485,7 +495,8 @@ public class MoveToTargetGoal extends Goal {
                 this.lastPathNodeIndex,
                 this.lastPathNodeCount,
                 this.lastPathNode.toShortString(),
-                this.lastPathHorizontalCollision);
+                this.lastPathHorizontalCollision
+        );
 
         this.observedActivePath = false;
         this.nextNavigationLogTicks = 0;
@@ -513,11 +524,10 @@ public class MoveToTargetGoal extends Goal {
         this.lastPathHorizontalCollision = this.tourist.horizontalCollision;
 
         if (this.nextNavigationLogTicks <= 0) {
-            TouristEntity.logActivity(this.currentVerbosityLevel,
-                    "[{}] {} ({}) navigating: time={} pos={} node={}/{} at {} expansionLevel={}/{} horizontalCollision={} onGround={} isStuck={}",
-                    this.getClass().getSimpleName(),
+            TouristEntity.logGoalActivity(this.currentVerbosityLevel,
+                    this,
+                    "{} is navigating: time={} pos={} node={}/{} at {} expansionLevel={}/{} horizontalCollision={} onGround={} isStuck={}",
                     this.tourist.getDisplayName().getString(),
-                    this.tourist.getUUID(),
                     this.tourist.level().getGameTime(),
                     this.lastPathPosition,
                     this.lastPathNodeIndex,
@@ -527,7 +537,8 @@ public class MoveToTargetGoal extends Goal {
                     MAX_NAV_EXPANSION_LEVEL,
                     this.lastPathHorizontalCollision,
                     this.tourist.onGround(),
-                    nav.isStuck());
+                    nav.isStuck()
+            );
 
             this.nextNavigationLogTicks = this.adjustedTickDelay(NAVIGATION_LOG_TICKS);
         } else {

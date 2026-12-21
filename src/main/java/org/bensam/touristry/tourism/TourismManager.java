@@ -93,7 +93,7 @@ public final class TourismManager {
         loadedTourists.clear();
     }
 
-    protected static void logActivity(Verbosity verbosityLevel, String message) {
+    private static void logActivity(Verbosity verbosityLevel, String message) {
         Verbosity verbosityConfig = ModServerConfigManager.getConfig().tourismManagerConfig().getVerbosityLevel();
         if (verbosityLevel == Verbosity.ERRORS) {
             Touristry.LOGGER.error("[TourismManager] {}", message);
@@ -104,7 +104,7 @@ public final class TourismManager {
         }
     }
 
-    protected static void logActivity(Verbosity verbosityLevel, String message, Object... args) {
+    private static void logActivity(Verbosity verbosityLevel, String message, Object... args) {
         Verbosity verbosityConfig = ModServerConfigManager.getConfig().tourismManagerConfig().getVerbosityLevel();
         if (verbosityLevel == Verbosity.ERRORS) {
             Touristry.LOGGER.error("[TourismManager] " + message, args);

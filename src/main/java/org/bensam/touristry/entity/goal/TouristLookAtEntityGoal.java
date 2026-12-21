@@ -40,14 +40,18 @@ public class TouristLookAtEntityGoal extends LookAtPlayerGoal {
             this.stopUsingCameraTicks = this.startUsingCameraTicks + this.adjustedTickDelay(40);
 
             if (this.willUseCamera) {
-                TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Taking a picture of {}",
-                        this.getClass().getSimpleName(),
-                        this.lookAt.getDisplayName().getString()
+                TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                        this,
+                        "{} is taking a picture of {}",
+                        this.tourist.getName().getString(),
+                        this.lookAt.getName().getString()
                 );
             } else {
-                TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Looking at {}",
-                        this.getClass().getSimpleName(),
-                        this.lookAt.getDisplayName().getString()
+                TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                        this,
+                        "{} is looking at {}",
+                        this.tourist.getName().getString(),
+                        this.lookAt.getName().getString()
                 );
             }
         }

@@ -33,18 +33,24 @@ public class TouristRandomStrollGoal extends RandomStrollGoal {
         if (this.tourist.isAtTouristLocation()) {
             String locationName = this.tourist.getCurrentLocationNameOrPos();
             if (!locationName.isEmpty()) {
-                TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Starting to wander around {}",
-                        this.getClass().getSimpleName(),
+                TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                        this,
+                        "{} is starting to wander around {}",
+                        this.tourist.getName().getString(),
                         locationName
                 );
             } else {
-                TouristEntity.logActivity(Verbosity.GAMEPLAY_WARNINGS, "[{}] Starting to wander around unknown tourist location",
-                        this.getClass().getSimpleName()
+                TouristEntity.logGoalActivity(Verbosity.GAMEPLAY_WARNINGS,
+                        this,
+                        "{} is starting to wander around unknown location",
+                        this.tourist.getName().getString()
                 );
             }
         } else {
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Starting to wander in the world",
-                    this.getClass().getSimpleName()
+            TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                    this,
+                    "{} is starting to wander the world",
+                    this.tourist.getName().getString()
             );
         }
     }

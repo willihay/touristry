@@ -58,11 +58,14 @@ public class ShoppingExperienceGoal extends LookAtTargetGoal {
                     experienceName = experience.getDisplayName();
                 }
             }
-            TouristEntity.logActivity(Verbosity.MINOR_EVENTS, "[{}] Paying for {} items at {} for {} ticks",
-                    this.getClass().getSimpleName(),
+            TouristEntity.logGoalActivity(Verbosity.MINOR_EVENTS,
+                    this,
+                    "{} is paying for {} items at {} for {} ticks",
+                    this.tourist.getName().getString(),
                     this.tourist.getShoppingBag().size(),
                     experienceName.getString(),
-                    this.durationAtTarget);
+                    this.durationAtTarget
+            );
         } else {
             Container container = AbstractExperienceBlockEntity.getTargetContainer(getServerLevel(this.tourist), this.targetPos);
             if (container != null) {
@@ -74,10 +77,13 @@ public class ShoppingExperienceGoal extends LookAtTargetGoal {
             if (visit != null) {
                 allowance = visit.budgetRemaining();
             }
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Shopping at target with a budget of {} for {} ticks",
-                    this.getClass().getSimpleName(),
+            TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                    this,
+                    "{} is shopping at target with a budget of {} for {} ticks",
+                    this.tourist.getName().getString(),
                     allowance,
-                    this.durationAtTarget);
+                    this.durationAtTarget
+            );
         }
     }
 
@@ -187,8 +193,10 @@ public class ShoppingExperienceGoal extends LookAtTargetGoal {
             ItemPrice itemToBuy = selectedEntry.getKey();
 
             if (!shoppingBag.contains(itemToBuy)) {
-                TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Tourist found random item of interest: {}",
-                        this.getClass().getSimpleName(),
+                TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                        this,
+                        "{} found random item of interest: {}",
+                        this.tourist.getName().getString(),
                         itemToBuy.itemForSale().getItem().getName().getString()
                 );
 
@@ -207,8 +215,10 @@ public class ShoppingExperienceGoal extends LookAtTargetGoal {
             if (targetContainer.iterator() instanceof Container.ContainerIterator it) {
                 ItemStack itemBuying = purchase.itemForSale();
                 int countBuying = itemBuying.getCount();
-                TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Adding {} {} to shopping bag",
-                        this.getClass().getSimpleName(),
+                TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                        this,
+                        "{} is adding {} {} to shopping bag",
+                        this.tourist.getName().getString(),
                         countBuying,
                         itemBuying.getItem().getName().getString()
                 );

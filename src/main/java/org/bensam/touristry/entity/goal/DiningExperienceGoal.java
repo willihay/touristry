@@ -95,12 +95,15 @@ public class DiningExperienceGoal extends LookAtTargetGoal {
             actions.add("and will linger");
         }
 
-        TouristEntity.logActivity(Verbosity.MINOR_EVENTS, "[{}] Tourist is {} at {} for {} ticks (starting at tick {})",
-                this.getClass().getSimpleName(),
+        TouristEntity.logGoalActivity(Verbosity.MINOR_EVENTS,
+                this,
+                "{} is {} at {} for {} ticks (starting at tick {})",
+                this.tourist.getName().getString(),
                 String.join(", ", actions),
                 this.actionPos.toShortString(),
                 this.durationAtTarget,
-                this.startingTickCount);
+                this.startingTickCount
+        );
 
         ServerLevel serverLevel = getServerLevel(this.tourist);
 
@@ -114,8 +117,10 @@ public class DiningExperienceGoal extends LookAtTargetGoal {
             if (blockState.getBlock() instanceof SeatBlock) {
                 this.sit(serverLevel, blockState);
             } else {
-                TouristEntity.logActivity(Verbosity.GAMEPLAY_WARNINGS, "[{}] No seat found where expected at {}",
-                        this.getClass().getSimpleName(),
+                TouristEntity.logGoalActivity(Verbosity.GAMEPLAY_WARNINGS,
+                        this,
+                        "No seat found for {} where expected at {}",
+                        this.tourist.getName().getString(),
                         this.actionPos.toShortString());
             }
 
@@ -245,8 +250,10 @@ public class DiningExperienceGoal extends LookAtTargetGoal {
             if ((ALLOW_MULTIPLE_PURCHASE_OF_SAME_MENU_ITEM || !order.contains(itemBuyPrice)) && inventory.canAddItem(itemToBuy)) {
                 float itemValue = TouristEconomy.getEmeraldEquivalent(itemBuyPrice.cost());
                 if (itemValue <= allowance) {
-                    TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Tourist is buying {} {} from menu",
-                            this.getClass().getSimpleName(),
+                    TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                            this,
+                            "{} is buying {} {} from menu",
+                            this.tourist.getName().getString(),
                             itemToBuy.getCount(),
                             itemToBuy.getItem().getName().getString()
                     );
@@ -316,11 +323,17 @@ public class DiningExperienceGoal extends LookAtTargetGoal {
         if (serverLevel.addFreshEntity(seat) && this.tourist.startRiding(seat)) {
             this.seat = seat;
             serverLevel.setBlockAndUpdate(this.actionPos, blockState.setValue(SeatBlock.OCCUPIED, true));
-            TouristEntity.logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "[{}] Tourist sitting at seat",
-                    this.getClass().getSimpleName());
+            TouristEntity.logGoalActivity(Verbosity.LEVEL_1_DIAGNOSTICS,
+                    this,
+                    "{} sitting at seat",
+                    this.tourist.getName().getString()
+            );
         } else {
-            TouristEntity.logActivity(Verbosity.GAMEPLAY_WARNINGS, "[{}] Tourist could not sit at seat",
-                    this.getClass().getSimpleName());
+            TouristEntity.logGoalActivity(Verbosity.GAMEPLAY_WARNINGS,
+                    this,
+                    "{} could not sit at seat",
+                    this.tourist.getName().getString()
+            );
             seat.discard();
         }
     }
@@ -333,8 +346,11 @@ public class DiningExperienceGoal extends LookAtTargetGoal {
             if (blockState.getBlock() instanceof SeatBlock) {
                 serverLevel.setBlockAndUpdate(this.actionPos, blockState.setValue(SeatBlock.OCCUPIED, false));
             }
-            TouristEntity.logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "[{}] Tourist stopped sitting",
-                    this.getClass().getSimpleName());
+            TouristEntity.logGoalActivity(Verbosity.LEVEL_1_DIAGNOSTICS,
+                    this,
+                    "{} stopped sitting",
+                    this.tourist.getName().getString()
+            );
         }
     }
 }

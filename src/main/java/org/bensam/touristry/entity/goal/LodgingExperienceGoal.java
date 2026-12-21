@@ -45,26 +45,38 @@ public class LodgingExperienceGoal extends LookAtTargetGoal {
 
         if (this.goalType == GoalType.SLEEP) {
             if (this.startedSleeping) {
-                TouristEntity.logActivity(Verbosity.MINOR_EVENTS, "[{}] Sleeping in {} at {}",
-                        this.getClass().getSimpleName(),
+                TouristEntity.logGoalActivity(Verbosity.MINOR_EVENTS,
+                        this,
+                        "{} is sleeping in {} at {}",
+                        this.tourist.getName().getString(),
                         this.targetName,
-                        this.targetPos.toShortString());
+                        this.targetPos.toShortString()
+                );
             } else {
-                TouristEntity.logActivity(Verbosity.MINOR_EVENTS, "[{}] Sleeping in {} at {} after looking around for {} ticks",
-                        this.getClass().getSimpleName(),
+                TouristEntity.logGoalActivity(Verbosity.MINOR_EVENTS,
+                        this,
+                        "{} is sleeping in {} at {} after looking around for {} ticks",
+                        this.tourist.getName().getString(),
                         this.targetName,
                         this.targetPos.toShortString(),
-                        this.durationTicks);
+                        this.durationTicks
+                );
             }
         } else if (this.goalType == GoalType.PAY) {
-            TouristEntity.logActivity(Verbosity.MINOR_EVENTS, "[{}] Paying for stay at {} for {} ticks",
-                    this.getClass().getSimpleName(),
+            TouristEntity.logGoalActivity(Verbosity.MINOR_EVENTS,
+                    this,
+                    "{} is paying for stay at {} for {} ticks",
+                    this.tourist.getName().getString(),
                     this.targetName,
-                    this.durationTicks);
+                    this.durationTicks
+            );
         } else {
-            TouristEntity.logActivity(Verbosity.GAMEPLAY_WARNINGS, "[{}] Unexpected goal type: {}",
-                    this.getClass().getSimpleName(),
-                    this.goalType);
+            TouristEntity.logGoalActivity(Verbosity.GAMEPLAY_WARNINGS,
+                    this,
+                    "{} has unexpected goal type: {}",
+                    this.tourist.getName().getString(),
+                    this.goalType
+            );
             this.tickCount = this.minimumTimeAtTarget;
         }
     }
@@ -83,10 +95,13 @@ public class LodgingExperienceGoal extends LookAtTargetGoal {
                         this.setLookAt(Vec3.atCenterOf(this.targetPos.above(2)));
                         this.tourist.getMind().setSleepTime(serverLevel.getDayTime());
                         this.startedSleeping = true;
-                        TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Started sleeping in {} at {}",
-                                this.getClass().getSimpleName(),
+                        TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                                this,
+                                "{} started sleeping in {} at {}",
+                                this.tourist.getName().getString(),
                                 this.targetName,
-                                TourismManager.getFriendlyTimeOfDay(this.tourist.getMind().getSleepTimeTicks(), false, false));
+                                TourismManager.getFriendlyTimeOfDay(this.tourist.getMind().getSleepTimeTicks(), false, false)
+                        );
                     } else {
                         this.tourist.getMind().finishTargetGoal();
                     }
@@ -113,5 +128,4 @@ public class LodgingExperienceGoal extends LookAtTargetGoal {
             this.tourist.getMind().updateExperienceVisitResult(VisitResult.PAYMENT_FAILED);
         }
     }
-
 }

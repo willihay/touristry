@@ -31,6 +31,10 @@ public class TouristRandomLookAroundGoal extends RandomLookAroundGoal {
     public void start() {
         super.start();
 
-        TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Starting", this.getClass().getSimpleName());
+        TouristEntity.logGoalActivity(Verbosity.LEVEL_1_DIAGNOSTICS,
+                this,
+                "{} is looking around",
+                this.tourist.getName().getString()
+        );
     }
 }

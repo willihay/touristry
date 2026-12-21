@@ -111,6 +111,10 @@ public final class TouristMind {
         this.generatePersonalInterests();
     }
 
+    public static void logActivity(Verbosity verbosityLevel, String message, Object... args) {
+        TouristEntity.logActivity(verbosityLevel, "[TouristMind] " + message, args);
+    }
+
     //region Initialization Methods
     private void decideOvernightInterest() {
         this.eveningActivityStartTimeTicks = 12000 + this.random().nextInt(1000);
@@ -165,14 +169,20 @@ public final class TouristMind {
     private void reconstructExperienceGoals(ServerLevel serverLevel) {
         if (this.experienceTargetTracker.isEmpty()) {
             // Inconsistent state - should not be EXPERIENCING_TARGET with empty stack.
-            TouristEntity.logActivity(Verbosity.GAMEPLAY_WARNINGS, "[TouristMind] Load warning: State is EXPERIENCING_TARGET but experience tracker is empty");
+            logActivity(Verbosity.GAMEPLAY_WARNINGS,
+                    "Load warning: State for {} is EXPERIENCING_TARGET but experience tracker is empty",
+                    this.tourist.getName().getString()
+            );
             this.transitionTo(TouristState.PLANNING_NEXT_MOVE);
             return;
         }
 
         if (this.currentExperienceTarget == null) {
             // Inconsistent state - should have a target.
-            TouristEntity.logActivity(Verbosity.GAMEPLAY_WARNINGS, "[TouristMind] Load warning: State is EXPERIENCING_TARGET but current experience target is null");
+            logActivity(Verbosity.GAMEPLAY_WARNINGS,
+                    "Load warning: State for {} is EXPERIENCING_TARGET but current experience target is null",
+                    this.tourist.getName().getString()
+            );
             this.transitionTo(TouristState.CHOOSING_EXPERIENCE_TARGET);
             return;
         }
@@ -182,7 +192,11 @@ public final class TouristMind {
 
         if (experience == null) {
             // Experience was unloaded / removed - exit gracefully.
-            TouristEntity.logActivity(Verbosity.GAMEPLAY_WARNINGS, "[TouristMind] Load warning: Experience {} no longer exists", currentVisit.experienceUUID());
+            logActivity(Verbosity.GAMEPLAY_WARNINGS,
+                    "Load warning: Experience {} for {} no longer exists",
+                    currentVisit.experienceUUID(),
+                    this.tourist.getName().getString()
+            );
             this.exitCurrentExperience(serverLevel, VisitResult.UNFAVORABLE, false, null);
             return;
         }
@@ -191,7 +205,11 @@ public final class TouristMind {
         Goal goal = experience.createGoalForTarget(this.tourist, serverLevel, this.currentExperienceTarget);
         if (goal != null) {
             this.injectExperienceGoal(goal);
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[TouristMind] Load: Reconstructed experience goal {}", goal.getClass().getSimpleName());
+            logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                    "Load: Reconstructed {} for {}",
+                    goal.getClass().getSimpleName(),
+                    this.tourist.getName().getString()
+            );
         }
     }
     //endregion
@@ -481,9 +499,17 @@ public final class TouristMind {
                 beaconBlockEntity = TourismManager.findClosestBeaconEntity(this.tourist.blockPosition());
                 if (beaconBlockEntity != null) {
                     this.beaconPos = beaconBlockEntity.getBlockPos();
-                    TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[TouristMind] Set new beacon position to {}", this.beaconPos.toShortString());
+                    logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                            "{} set new beacon position to {}",
+                            this.tourist.getName().getString(),
+                            this.beaconPos.toShortString()
+                    );
                 } else {
-                    TouristEntity.logActivity(Verbosity.GAMEPLAY_WARNINGS, "[TouristMind] Cannot transition to {} - no beacon available", newState);
+                    logActivity(Verbosity.GAMEPLAY_WARNINGS,
+                            "{} cannot transition to {} - no beacon available",
+                            this.tourist.getName().getString(),
+                            newState
+                    );
                     this.transitionTo(TouristState.WANDERING_WORLD); // fallback
                     return;
                 }
@@ -497,7 +523,11 @@ public final class TouristMind {
             }
 
             if (experience == null) {
-                TouristEntity.logActivity(Verbosity.GAMEPLAY_WARNINGS, "[TouristMind] Cannot transition to {} - experience block not available", newState);
+                logActivity(Verbosity.GAMEPLAY_WARNINGS,
+                        "{} cannot transition to {} - experience block not available",
+                        this.tourist.getName().getString(),
+                        newState
+                );
                 this.transitionTo(TouristState.PLANNING_NEXT_MOVE); // fallback
                 return;
             }
@@ -507,7 +537,11 @@ public final class TouristMind {
                 newState == TouristState.EXPERIENCING_TARGET
         ) {
             if (this.targetPos == null) {
-                TouristEntity.logActivity(Verbosity.GAMEPLAY_WARNINGS, "[TouristMind] Cannot transition to {} - target BlockPos not available", newState);
+                logActivity(Verbosity.GAMEPLAY_WARNINGS,
+                        "{} cannot transition to {} - target BlockPos not available",
+                        this.tourist.getName().getString(),
+                        newState
+                );
                 this.removeCurrentTarget(false);
                 this.transitionTo(TouristState.CHOOSING_EXPERIENCE_TARGET); // fallback
                 return;
@@ -516,9 +550,17 @@ public final class TouristMind {
 
         String stateForLogging = this.getStateForLogging(newState);
         if (this.state == newState) {
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[TouristMind] Re-entering state {}", stateForLogging);
+            logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                    "{} re-entering state {}",
+                    this.tourist.getName().getString(),
+                    stateForLogging
+            );
         } else {
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[TouristMind] Transitioning state to {}", stateForLogging);
+            logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                    "{} transitioning state to {}",
+                    this.tourist.getName().getString(),
+                    stateForLogging
+            );
         }
 
         this.state = newState;
@@ -649,8 +691,11 @@ public final class TouristMind {
 
         if (experienceGoal != null) {
             this.injectExperienceGoal(experienceGoal);
-            TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
-                    "[TouristMind] Injected experience goal: {}", experienceGoal.getClass().getSimpleName());
+            logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                    "{} injected experience goal {}",
+                    this.tourist.getName().getString(),
+                    experienceGoal.getClass().getSimpleName()
+            );
         }
 
         this.transitionTo(TouristState.EXPERIENCING_TARGET);
@@ -683,8 +728,9 @@ public final class TouristMind {
         if (this.waitTicks <= 0) {
             this.waitTicks = this.random().nextIntBetweenInclusive(MIN_ACTIVITY_INTERVAL_TICKS, MAX_ACTIVITY_INTERVAL_TICKS) / 2;
         }
-        TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
-                "[TouristMind] Wandering at block for {} ticks",
+        logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                "{} wandering at block for {} ticks",
+                this.tourist.getName().getString(),
                 this.waitTicks
         );
     }
@@ -694,8 +740,9 @@ public final class TouristMind {
         this.clearBeaconSession();
         this.tourist.clearHeldItem();
         this.waitTicks = this.random().nextIntBetweenInclusive(MIN_ACTIVITY_INTERVAL_TICKS, MAX_ACTIVITY_INTERVAL_TICKS);
-        TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
-                "[TouristMind] Wandering world for {} ticks",
+        logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                "{} wandering world for {} ticks",
+                this.tourist.getName().getString(),
                 this.waitTicks
         );
     }
@@ -1024,9 +1071,11 @@ public final class TouristMind {
             TouristExperience experience = TourismManager.getTouristExperienceById(currentVisit.experienceUUID());
             if (experience != null) {
                 String lostMessage = "got lost traveling to target " + target.getDisplayName(serverLevel).getString() + " at " + experience.getDisplayName().getString();
-                TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[TouristMind] {} {}",
-                        this.tourist.getDisplayName().getString(),
-                        lostMessage);
+                logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                        "{} {}",
+                        this.tourist.getName().getString(),
+                        lostMessage
+                );
                 this.experienceTargetTracker.pollFirst();
                 currentVisit = experience.onLostTravelingToTarget(currentVisit);
                 this.experienceTargetTracker.push(currentVisit);
@@ -1496,7 +1545,12 @@ public final class TouristMind {
 
             if (interest.isAMatch(itemStack, this.tourist.level())) {
                 if (!itemDamaged || usedOkay) {
-                    TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[TouristMind] Tourist found {} matching interest {}", itemStack.getItem().getName().getString(), interest);
+                    logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                            "{} found {} matching interest {}",
+                            this.tourist.getName().getString(),
+                            itemStack.getItem().getName().getString(),
+                            interest
+                    );
                     return true;
                 }
             }
@@ -1628,9 +1682,12 @@ public final class TouristMind {
     public void setWavingAtEntity(Entity entity, boolean wave) {
         if (!wave) {
             this.tourist.setWaving(false);
-            TouristEntity.logActivity(Verbosity.LEVEL_1_DIAGNOSTICS, "[TouristMind] Stopped waving at {}, UUID={}",
-                    entity == null ? "no one" : entity.getDisplayName().getString(),
-                    entity == null ? "N/A" : entity.getUUID().toString());
+            logActivity(Verbosity.LEVEL_1_DIAGNOSTICS,
+                    "{} stopped waving at {} ({})",
+                    this.tourist.getName().getString(),
+                    entity == null ? "no one" : entity.getName().getString(),
+                    entity == null ? "N/A" : entity.getUUID().toString()
+            );
             return;
         }
 
@@ -1643,7 +1700,13 @@ public final class TouristMind {
                 waveRecord = new WaveRecord(waveRecord.count() + 1, tickTimeOfDay);
                 this.waveMemory.put(entity.getUUID(), waveRecord);
                 this.tourist.setWaving(true);
-                TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[TouristMind] Waving at {}, count={}, UUID={}", entity.getDisplayName().getString(), waveRecord.count(), entity.getUUID().toString());
+                logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                        "{} waving at {} ({}) count={}",
+                        this.tourist.getName().getString(),
+                        entity.getName().getString(),
+                        entity.getUUID().toString(),
+                        waveRecord.count()
+                );
             }
         }
     }

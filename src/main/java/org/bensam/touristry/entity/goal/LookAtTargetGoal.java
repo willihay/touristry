@@ -59,8 +59,10 @@ public class LookAtTargetGoal extends Goal {
     @Override
     public void start() {
         this.tickCount = 0;
-        TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Starting to look at target at {}",
-                this.getClass().getSimpleName(),
+        TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                this,
+                "{} is starting to look at target at {}",
+                this.tourist.getName().getString(),
                 this.lookAt
         );
     }

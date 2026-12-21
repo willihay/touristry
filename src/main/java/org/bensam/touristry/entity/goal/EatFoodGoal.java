@@ -46,8 +46,10 @@ public class EatFoodGoal extends Goal {
             consumable.startConsuming(this.tourist, food, this.tourist.getUsedItemHand());
         }
 
-        TouristEntity.logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "[{}] Start eating {}",
-                this.getClass().getSimpleName(),
+        TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                this,
+                "{} started eating {}",
+                this.tourist.getName().getString(),
                 food.getDisplayName().getString()
         );
     }
