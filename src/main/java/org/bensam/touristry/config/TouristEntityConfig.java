@@ -28,4 +28,8 @@ public class TouristEntityConfig {
     public int getMaxTravelDistanceToNextBeacon() {
         return this.maxTravelDistanceToNextBeacon;
     }
+
+    public int getMaxTravelDistanceToNextBeaconSquared() {
+        return this.maxTravelDistanceToNextBeacon * this.maxTravelDistanceToNextBeacon;
+    }
 }

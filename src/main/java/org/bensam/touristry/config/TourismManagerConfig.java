@@ -2,6 +2,7 @@ package org.bensam.touristry.config;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import org.bensam.touristry.Touristry;
 
 public class TourismManagerConfig {
     private Verbosity verbosityLevel;
@@ -10,7 +11,7 @@ public class TourismManagerConfig {
     private int latestSpawnTimeTicks;
     private int minSpawnDistanceToBeacon;
     private int maxSpawnDistanceToBeacon;
-    private int maxExperienceDistanceToBeacon;
+    private int maxDistanceToExperience; // used for both max travel distance and reputation radius around beacon
 
     public static final Codec<TourismManagerConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Verbosity.CODEC.fieldOf("verbosityLevel").forGetter(TourismManagerConfig::getVerbosityLevel),
@@ -19,7 +20,7 @@ public class TourismManagerConfig {
             Codec.INT.fieldOf("latestSpawnTimeTicks").forGetter(TourismManagerConfig::getLatestSpawnTimeTicks),
             Codec.INT.fieldOf("minSpawnDistanceToBeacon").forGetter(TourismManagerConfig::getMinSpawnDistanceToBeacon),
             Codec.INT.fieldOf("maxSpawnDistanceToBeacon").forGetter(TourismManagerConfig::getMaxSpawnDistanceToBeacon),
-            Codec.INT.fieldOf("maxExperienceDistanceToBeacon").forGetter(TourismManagerConfig::getMaxExperienceDistanceToBeacon)
+            Codec.INT.fieldOf("maxDistanceToExperience").forGetter(TourismManagerConfig::getMaxDistanceToExperience)
     ).apply(instance, TourismManagerConfig::new));
 
     public TourismManagerConfig() {}
@@ -31,7 +32,7 @@ public class TourismManagerConfig {
             int latestSpawnTimeTicks,
             int minSpawnDistanceToBeacon,
             int maxSpawnDistanceToBeacon,
-            int maxExperienceDistanceToBeacon
+            int maxDistanceToExperience
     ) {
         this.verbosityLevel = verbosityLevel;
         this.maxSpawnsPerBeaconPerDay = maxSpawnsPerBeaconPerDay;
@@ -39,7 +40,11 @@ public class TourismManagerConfig {
         this.latestSpawnTimeTicks = latestSpawnTimeTicks;
         this.minSpawnDistanceToBeacon = minSpawnDistanceToBeacon;
         this.maxSpawnDistanceToBeacon = maxSpawnDistanceToBeacon;
-        this.maxExperienceDistanceToBeacon = maxExperienceDistanceToBeacon;
+        this.maxDistanceToExperience = maxDistanceToExperience;
+
+        if (this.earliestSpawnTimeTicks > this.latestSpawnTimeTicks) {
+            Touristry.LOGGER.warn("[TourismManagerConfig] Earliest tourist spawn time is set later than latest spawn time!");
+        }
     }
 
     public Verbosity getVerbosityLevel() {
@@ -66,7 +71,11 @@ public class TourismManagerConfig {
         return this.maxSpawnDistanceToBeacon;
     }
 
-    public int getMaxExperienceDistanceToBeacon() {
-        return this.maxExperienceDistanceToBeacon;
+    public int getMaxDistanceToExperience() {
+        return this.maxDistanceToExperience;
+    }
+
+    public int getMaxDistanceToExperienceSquared() {
+        return this.maxDistanceToExperience * this.maxDistanceToExperience;
     }
 }

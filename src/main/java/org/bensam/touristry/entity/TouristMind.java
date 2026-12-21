@@ -421,8 +421,8 @@ public final class TouristMind {
             case EXPERIENCING_TARGET -> this.tickExperiencingTarget(serverLevel);
 
             case WANDERING_AT_BEACON, WANDERING_WORLD -> {
-                if (this.isTimeForEveningActivity()) {
-                    TouristBeaconBlockEntity beaconBlockEntity = this.chooseClosestBeaconEntity();
+                if (this.isTimeForEveningActivity() && this.wantsToStayOvernight) {
+                    TouristBeaconBlockEntity beaconBlockEntity = this.chooseClosestBeaconEntityInRange();
                     if (beaconBlockEntity != null) {
                         this.chooseOvernightLodging(serverLevel, beaconBlockEntity);
                     } else {
@@ -747,10 +747,13 @@ public final class TouristMind {
         );
     }
 
-    private @Nullable TouristBeaconBlockEntity chooseClosestBeaconEntity() {
+    private @Nullable TouristBeaconBlockEntity chooseClosestBeaconEntityInRange() {
         TouristBeaconBlockEntity beaconBlockEntity = TourismManager.findClosestBeaconEntity(this.tourist.blockPosition());
         if (beaconBlockEntity != null) {
-            this.beaconPos = beaconBlockEntity.getBlockPos();
+            double radiusSq = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxDistanceToExperienceSquared();
+            if (this.tourist.blockPosition().distSqr(beaconBlockEntity.getBlockPos()) <= radiusSq) {
+                this.beaconPos = beaconBlockEntity.getBlockPos();
+            }
         }
         return beaconBlockEntity;
     }
@@ -1151,15 +1154,14 @@ public final class TouristMind {
     private void planNextMove(ServerLevel serverLevel) {
         List<TouristBeaconBlockEntity> closestBeacons;
 
-        double maxTravelDistanceToNextBeacon = ModServerConfigManager.getConfig().touristEntityConfig().getMaxTravelDistanceToNextBeacon();
-        double maxTravelDistanceToNextBeaconSqr = maxTravelDistanceToNextBeacon * maxTravelDistanceToNextBeacon;
+        double maxTravelDistanceToNextBeaconSq = ModServerConfigManager.getConfig().touristEntityConfig().getMaxTravelDistanceToNextBeaconSquared();
         closestBeacons = TourismManager.getTouristBeaconsByDistance(
                 serverLevel,
                 this.tourist.blockPosition(),
                 beaconBlockEntity ->
                         !this.visitedBeaconUUIDs.contains(beaconBlockEntity.getUUID())
                                 && beaconBlockEntity.isOpenForBusiness()
-                                && this.tourist.blockPosition().distSqr(beaconBlockEntity.getBlockPos()) <= maxTravelDistanceToNextBeaconSqr
+                                && this.tourist.blockPosition().distSqr(beaconBlockEntity.getBlockPos()) <= maxTravelDistanceToNextBeaconSq
         );
 
         if (!closestBeacons.isEmpty()) {

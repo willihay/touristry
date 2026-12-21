@@ -328,9 +328,7 @@ public final class TourismManager {
         pruneInvalidTouristExperiences(serverLevel);
 
         BlockPos beaconPos = beaconBlockEntity.getBlockPos();
-        double radius = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxExperienceDistanceToBeacon();
-        double radiusSq = radius * radius;
-
+        double radiusSq = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxDistanceToExperienceSquared();
         return loadedExperiences.values().stream()
                 .filter(exp -> exp.getBlockPos().distSqr(beaconPos) <= radiusSq)
                 .sorted(Comparator.comparingDouble(exp -> exp.getBlockPos().distSqr(beaconPos)))
@@ -411,8 +409,7 @@ public final class TourismManager {
 
     public static AreaStats getAreaStatsNearBeacon(TouristBeaconBlockEntity beaconBlockEntity) {
         BlockPos beaconPos = beaconBlockEntity.getBlockPos();
-        double radius = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxExperienceDistanceToBeacon();
-        double radiusSq = radius * radius;
+        double radiusSq = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxDistanceToExperienceSquared();
         IntSummaryStatistics concurrentCapacities = new IntSummaryStatistics();
         DoubleSummaryStatistics reputations = new DoubleSummaryStatistics();
 
@@ -696,8 +693,7 @@ public final class TourismManager {
             // Check if this beacon is too close to others already selected to treat it like a new spawn point.
             boolean tooClose = false;
             BlockPos beaconPos = beaconBlockEntity.getBlockPos();
-            double radius = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxExperienceDistanceToBeacon();
-            double radiusSq = radius * radius;
+            double radiusSq = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxDistanceToExperienceSquared();
             for (TouristBeaconBlockEntity selectedBeacon : selectedBeacons) {
                 if (getHorizontalDistanceSquared(beaconPos, selectedBeacon.getBlockPos()) < radiusSq) {
                     tooClose = true;
@@ -812,8 +808,7 @@ public final class TourismManager {
 
         // Choose whether tourist travels to the closest experience or chooses a random experience.
         if (serverLevel.getRandom().nextDouble() < 0.75) {
-            double radius = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxExperienceDistanceToBeacon();
-            double radiusSq = radius * radius;
+            double radiusSq = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxDistanceToExperienceSquared();
             AbstractExperienceBlockEntity experienceBlockEntity = findClosestExperience(spawnPoint);
             if (experienceBlockEntity != null
                     && experienceBlockEntity.isOpenForBusiness()
