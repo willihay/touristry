@@ -24,6 +24,7 @@ public final class TourismSavedData extends SavedData {
 
     private static final Codec<TourismSavedData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.FLOAT.optionalFieldOf("highest_budget", 0.0F).forGetter(TourismSavedData::getHighestTouristBudget),
+            Codec.INT.optionalFieldOf("longest_stay", 0).forGetter(TourismSavedData::getLongestStay),
             ItemPrice.CODEC.optionalFieldOf("most_valuable_purchase", new ItemPrice(ItemStack.EMPTY, ItemStack.EMPTY)).forGetter(TourismSavedData::getMostValuablePurchase),
             Codec.LONG.optionalFieldOf("prepared_day", -1L).forGetter(TourismSavedData::getPreparedDay),
             PendingTouristSpawnData.CODEC.listOf().optionalFieldOf("pending_spawns", List.of()).forGetter(TourismSavedData::getPendingSpawns)
@@ -37,16 +38,18 @@ public final class TourismSavedData extends SavedData {
     );
 
     private float highestTouristBudget;
+    private int longestStay; // number of overnights
     private ItemPrice mostValuablePurchase;
     private long preparedDay;
     private final List<PendingTouristSpawnData> pendingSpawns;
 
     public TourismSavedData() {
-        this(0.0F, new ItemPrice(ItemStack.EMPTY, ItemStack.EMPTY), -1L, List.of());
+        this(0.0F, 0, new ItemPrice(ItemStack.EMPTY, ItemStack.EMPTY), -1L, List.of());
     }
 
-    private TourismSavedData(float highestTouristBudget, ItemPrice mostValuablePurchase, long preparedDay, List<PendingTouristSpawnData> pendingSpawns) {
+    private TourismSavedData(float highestTouristBudget, int longestStay, ItemPrice mostValuablePurchase, long preparedDay, List<PendingTouristSpawnData> pendingSpawns) {
         this.highestTouristBudget = highestTouristBudget;
+        this.longestStay = longestStay;
         this.mostValuablePurchase = mostValuablePurchase.cost() == null ? new ItemPrice(mostValuablePurchase.itemForSale(), ItemStack.EMPTY) : mostValuablePurchase;
         this.preparedDay = preparedDay;
         this.pendingSpawns = new ArrayList<>(pendingSpawns);
@@ -54,6 +57,10 @@ public final class TourismSavedData extends SavedData {
 
     public float getHighestTouristBudget() {
         return this.highestTouristBudget;
+    }
+
+    public int getLongestStay() {
+        return this.longestStay;
     }
 
     public ItemPrice getMostValuablePurchase() {
@@ -68,16 +75,19 @@ public final class TourismSavedData extends SavedData {
         return List.copyOf(this.pendingSpawns);
     }
 
-    public void setSavedState(float highestTouristBudget, ItemPrice mostValuablePurchase, long preparedDay, Collection<PendingTouristSpawnData> pendingSpawns) {
+    public void setSavedState(float highestTouristBudget, int longestStay, ItemPrice mostValuablePurchase, long preparedDay, Collection<PendingTouristSpawnData> pendingSpawns) {
         List<PendingTouristSpawnData> pendingSpawnCopy = List.copyOf(pendingSpawns);
-        if (this.highestTouristBudget == highestTouristBudget &&
-                (mostValuablePurchase.cost() == null || ItemStack.matches(this.mostValuablePurchase.cost(), mostValuablePurchase.cost())) &&
-                this.preparedDay == preparedDay &&
-                this.pendingSpawns.equals(pendingSpawnCopy)) {
+
+        if (this.highestTouristBudget == highestTouristBudget
+                && this.longestStay == longestStay
+                && (mostValuablePurchase.cost() == null || ItemStack.matches(this.mostValuablePurchase.cost(), mostValuablePurchase.cost()))
+                && this.preparedDay == preparedDay
+                && this.pendingSpawns.equals(pendingSpawnCopy)) {
             return;
         }
 
         this.highestTouristBudget = highestTouristBudget;
+        this.longestStay = longestStay;
         this.mostValuablePurchase = mostValuablePurchase;
         this.preparedDay = preparedDay;
         this.pendingSpawns.clear();

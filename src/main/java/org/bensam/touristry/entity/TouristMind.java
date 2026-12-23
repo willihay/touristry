@@ -120,7 +120,7 @@ public final class TouristMind {
         this.eveningActivityStartTimeTicks = 12000 + this.random().nextInt(1000);
         this.sleepTimeTicks = this.eveningActivityStartTimeTicks;
         this.wakeTimeTicks = Mth.clamp((int) Math.round(2000 + this.random().nextGaussian() * 300), 1000, 4000);
-        this.wantsToStayOvernight = this.random().nextFloat() < (CHANCE_TO_STAY_OVERNIGHT - (0.1F * (this.dayNumberOfVisit - 1)));
+        this.wantsToStayOvernight = this.random().nextFloat() < (0.2F + (1.0F / (2.0F * this.dayNumberOfVisit)));
     }
 
     private float generateDailyBudget() {
@@ -1491,6 +1491,10 @@ public final class TouristMind {
         return this.ticksAtCurrentTarget;
     }
 
+    public int getVisitDayNumber() {
+        return this.dayNumberOfVisit;
+    }
+
     public int getWakeTimeTicks() {
         return this.wakeTimeTicks;
     }
@@ -1654,6 +1658,7 @@ public final class TouristMind {
     }
 
     private void startNewDay(boolean wokeInGoodMood) {
+        TourismManager.recordTouristOvernights(this.dayNumberOfVisit);
         this.dayNumberOfVisit++;
         this.availableExperienceUUIDs.clear();
         this.visitedExperienceUUIDs.clear();

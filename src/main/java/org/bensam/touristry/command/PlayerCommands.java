@@ -350,6 +350,9 @@ public final class PlayerCommands {
                     .append(touristEntity.getMind().getStateForLogging());
             source.sendSuccess(() -> stateMessage, false);
 
+            int visitDays = touristEntity.getMind().getVisitDayNumber();
+            source.sendSuccess(() -> Component.literal("   - Current visit: " + visitDays + (visitDays == 1 ? " day" : " days")), false);
+
             if (touristEntity.getMind().isStayingOvernight()) {
                 Component overnightMessage1 = Component.literal("   - Sleep time: ")
                         .append(TourismManager.getFriendlyTimeOfDay(touristEntity.getMind().getSleepTimeTicks(), false, true));
@@ -422,6 +425,12 @@ public final class PlayerCommands {
                     false
             );
         }
+
+        source.sendSuccess(
+                () -> Component.literal("Longest stay: " + TourismManager.getRecordLongestStay() + " nights"),
+                false
+        );
+
         return 1;
     }
 

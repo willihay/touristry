@@ -39,6 +39,7 @@ public final class TourismManager {
 
     private static @Nullable TourismSavedData tourismSavedData;
     private static float recordHighestTouristBudget;
+    private static int recordLongestStay;
     private static ItemPrice recordMostValuablePurchase;
 
     private static long lastDayThreshold = -1;
@@ -119,6 +120,7 @@ public final class TourismManager {
         tourismSavedData = serverLevel.getDataStorage().computeIfAbsent(TourismSavedData.TYPE);
 
         recordHighestTouristBudget = tourismSavedData.getHighestTouristBudget();
+        recordLongestStay = tourismSavedData.getLongestStay();
         recordMostValuablePurchase = tourismSavedData.getMostValuablePurchase();
 
         long currentDay = serverLevel.getDayCount();
@@ -147,6 +149,7 @@ public final class TourismManager {
 
         tourismSavedData.setSavedState(
                 recordHighestTouristBudget,
+                recordLongestStay,
                 recordMostValuablePurchase,
                 lastPreparedDay,
                 pendingSpawns.stream()
@@ -193,6 +196,10 @@ public final class TourismManager {
         return recordHighestTouristBudget;
     }
 
+    public static int getRecordLongestStay() {
+        return recordLongestStay;
+    }
+
     public static ItemPrice getRecordMostValuablePurchase() {
         return recordMostValuablePurchase;
     }
@@ -234,9 +241,20 @@ public final class TourismManager {
         if (budget > recordHighestTouristBudget) {
             recordHighestTouristBudget = budget;
             persistSavedData();
-            logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+            logActivity(Verbosity.MINOR_EVENTS,
                     "New record tourist budget: {} emeralds",
                     String.format("%.2f", budget)
+            );
+        }
+    }
+
+    public static void recordTouristOvernights(int overnights) {
+        if (overnights > recordLongestStay) {
+            recordLongestStay = overnights;
+            persistSavedData();
+            logActivity(Verbosity.MINOR_EVENTS,
+                    "New longest stay: {} nights",
+                    overnights
             );
         }
     }
@@ -252,7 +270,7 @@ public final class TourismManager {
             if (value > TouristEconomy.getEmeraldEquivalent(recordMostValuablePurchase.cost())) {
                 recordMostValuablePurchase = itemPrice;
                 persistSavedData();
-                logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                logActivity(Verbosity.MINOR_EVENTS,
                         "New record purchase: {} {} for {} {} worth {} emeralds",
                         itemPrice.itemForSale().getCount(),
                         itemPrice.itemForSale().getHoverName().getString(),

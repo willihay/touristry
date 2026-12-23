@@ -2,13 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "RER",
-    "ALA",
-    "OOO"
+    "AMA",
+    "OLO"
   ],
   "key": {
     "A": "minecraft:amethyst_shard",
     "E": "minecraft:ender_eye",
     "L": "minecraft:lapis_lazuli",
+    "M": "minecraft:map",
     "O": "minecraft:obsidian",
     "R": "minecraft:redstone"
   },
