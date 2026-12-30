@@ -62,7 +62,9 @@ public class TouristRandomStrollGoal extends RandomStrollGoal {
             Vec3 vec3 = LandRandomPos.getPos(this.tourist, 15, 7);
             return vec3 == null ? super.getPosition() : vec3;
         } else {
-            return this.tourist.getMind().avoidWater() || (this.tourist.getRandom().nextFloat() >= 0.5f) ? LandRandomPos.getPos(this.tourist, 10, 7) : super.getPosition();
+            return this.tourist.getMind().avoidWater() || this.tourist.getRandom().nextFloat() < 0.5F
+                    ? LandRandomPos.getPos(this.tourist, 10, 7)
+                    : super.getPosition();
         }
     }
 }

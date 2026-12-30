@@ -151,7 +151,7 @@ public class MoveToTargetGoal extends Goal {
             this.moveToTarget();
         } else {
             this.finished = true;
-            this.tourist.getMind().arriveAtDestination();
+            this.tourist.getMind().arriveAtDestination(getServerLevel(this.tourist));
         }
     }
 
@@ -165,7 +165,7 @@ public class MoveToTargetGoal extends Goal {
 
         if (this.isAtTarget()) {
             this.finished = true;
-            this.tourist.getMind().arriveAtDestination();
+            this.tourist.getMind().arriveAtDestination(getServerLevel(this.tourist));
             return;
         }
 
@@ -335,7 +335,7 @@ public class MoveToTargetGoal extends Goal {
         this.finished = true;
         // Fallback arrival is measured from the actual target, with a separate vertical bound.
         if (horizontalDistanceSq <= this.maxAcceptableDistanceSq && Math.abs(dy) <= MAX_VERTICAL_DIFFERENCE) {
-            this.tourist.getMind().arriveAtDestination();
+            this.tourist.getMind().arriveAtDestination(getServerLevel(this.tourist));
         } else {
             this.tourist.getMind().onLost();
         }

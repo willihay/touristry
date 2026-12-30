@@ -21,6 +21,7 @@ import org.bensam.touristry.ModBlockEntities;
 import org.bensam.touristry.ModComponents;
 import org.bensam.touristry.block.AbstractExperienceBlock;
 import org.bensam.touristry.entity.TouristEntity;
+import org.bensam.touristry.entity.goal.GoalType;
 import org.bensam.touristry.entity.goal.ShoppingExperienceGoal;
 import org.bensam.touristry.menu.ShoppingExperienceMenu;
 import org.bensam.touristry.tourism.experience.ExperienceTarget;
@@ -33,13 +34,9 @@ import org.jspecify.annotations.Nullable;
 import java.util.*;
 
 public class ShoppingExperienceBlockEntity extends AbstractExperienceBlockEntity {
-    public static final int IDEAL_TARGET_APPROACH_DISTANCE = 1; // Tourist should try to stand this far away for shopping targets
     public static final int MAX_TARGET_APPROACH_DISTANCE = 4; // Skip target if tourist can't get closer than this distance
-    public static final int MAX_RANGE_TO_TARGET = 100;
     public static final int MIN_TICKS_AT_TARGET = 60;
     public static final int MAX_TICKS_AT_TARGET = 100;
-    public static final int MIN_WAIT_AFTER_ARRIVAL_TICKS = 5;
-    public static final int MAX_WAIT_AFTER_ARRIVAL_TICKS = 20;
     public static final int TICKS_AT_BLOCK_WHEN_PURCHASING = 40;
     public static final int PAYMENT_SLOT_SIZE = 9;
 
@@ -62,7 +59,7 @@ public class ShoppingExperienceBlockEntity extends AbstractExperienceBlockEntity
     }
 
     @Override
-    public @Nullable Goal createGoalForTarget(TouristEntity tourist, ServerLevel serverLevel, ExperienceTarget target) {
+    public @Nullable Goal createGoalForTarget(TouristEntity tourist, ServerLevel serverLevel, ExperienceTarget target, int targetsCompleted, int totalTargets) {
         int ticksAtBlock = 0;
         boolean isPayingHere = target.pos().equals(this.getBlockPos());
 
@@ -84,11 +81,11 @@ public class ShoppingExperienceBlockEntity extends AbstractExperienceBlockEntity
 
         return new ShoppingExperienceGoal(
                 tourist,
+                isPayingHere ? GoalType.PAY : GoalType.LOOK,
                 this.getBlockPos(),
                 target.pos(),
                 tourist.getTicksAtCurrentTarget(),
-                ticksAtBlock,
-                isPayingHere);
+                ticksAtBlock);
     }
 
     @Override
@@ -139,32 +136,12 @@ public class ShoppingExperienceBlockEntity extends AbstractExperienceBlockEntity
     }
 
     @Override
-    public int getMaxRangeToTarget() {
-        return MAX_RANGE_TO_TARGET;
-    }
-
-    @Override
-    public int getMinWaitAfterArrivalTicks() {
-        return MIN_WAIT_AFTER_ARRIVAL_TICKS;
-    }
-
-    @Override
-    public int getMaxWaitAfterArrivalTicks() {
-        return MAX_WAIT_AFTER_ARRIVAL_TICKS;
-    }
-
-    @Override
     public int getPaymentSlotSize() {
         return PAYMENT_SLOT_SIZE;
     }
 
     @Override
-    public int getTargetIdealApproachDistance() {
-        return IDEAL_TARGET_APPROACH_DISTANCE;
-    }
-
-    @Override
-    public int getTargetMaxApproachDistance() {
+    public int getMaxApproachDistanceToTarget() {
         return MAX_TARGET_APPROACH_DISTANCE;
     }
 

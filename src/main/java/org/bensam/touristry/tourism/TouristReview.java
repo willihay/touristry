@@ -19,7 +19,7 @@ public record TouristReview(
         double positiveNormalized = Math.max(0.0, currentReputation) / MAX_REPUTATION;
         double negativeNormalized = Math.max(0.0, -currentReputation) / MAX_REPUTATION;
         double change = switch (result) {
-            case ARRIVED, GOOD, GREAT ->
+            case NO_RESULT, ARRIVED, GOOD, GREAT ->
                     result.getBaseReputationDelta() * (1.0 - positiveNormalized) * (1.0 + 0.5 * negativeNormalized);
             case UNFAVORABLE, FAILED_SPAWN, LOST, CLOSED_EARLY, UNAFFORDABLE, PAYMENT_FAILED, HURT_EN_ROUTE, HURT_ON_PREMISES, KILLED_EN_ROUTE, KILLED_ON_PREMISES ->
                     result.getBaseReputationDelta() * (0.75 + 0.5 * positiveNormalized);

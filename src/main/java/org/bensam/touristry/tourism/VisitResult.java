@@ -7,7 +7,8 @@ import org.bensam.touristry.config.Verbosity;
 import java.util.Locale;
 
 public enum VisitResult implements StringRepresentable {
-    ARRIVED(0.0, 1.0, Verbosity.LEVEL_2_DIAGNOSTICS),
+    NO_RESULT(0.0, 0.0, Verbosity.LEVEL_2_DIAGNOSTICS),
+    ARRIVED(0.0, 0.0, Verbosity.LEVEL_2_DIAGNOSTICS),
     GOOD(1.0, 1.0, Verbosity.LEVEL_2_DIAGNOSTICS),
     GREAT(2.0, 2.0, Verbosity.LEVEL_2_DIAGNOSTICS),
     UNFAVORABLE(-1.5, -1.0, Verbosity.LEVEL_2_DIAGNOSTICS),

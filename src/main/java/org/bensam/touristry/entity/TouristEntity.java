@@ -633,6 +633,10 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
         return !(this.getMainHandItem().isEmpty());
     }
 
+    public boolean hasNeutralPose() {
+        return !this.isEating() && !this.isWaving() && !this.isCrouching() && !this.isUsingCamera();
+    }
+
     @Override
     public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float f) {
         MutableComponent experienceMessage = getHurtMessage(damageSource);
@@ -683,6 +687,10 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
 
     public boolean isEating() {
         return this.isEating;
+    }
+
+    public boolean isLookingAround() {
+        return this.mind.getState().isLookingAround();
     }
 
     public boolean isTraveling() {

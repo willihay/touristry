@@ -46,8 +46,8 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
     public static final int DATA_SYNC_GENERATION = 2;
     public static final int DATA_COUNT = 3;
     private static final int[] DEFAULT_TARGET_OVERLAY_COLORS = { 0xFFFFFFFF, 0xFF0F77FF };
-    private static final int MIN_WAIT_AFTER_ARRIVAL_TICKS = 40;
-    private static final int MAX_WAIT_AFTER_ARRIVAL_TICKS = 80;
+    public static final int DEFAULT_MIN_WAIT_AFTER_ARRIVAL_TICKS = 40;
+    public static final int DEFAULT_MAX_WAIT_AFTER_ARRIVAL_TICKS = 80;
 
     protected Set<UUID> currentGuests = new HashSet<>(); // for capacity tracking at experiences that need it
     private int syncGeneration = 0;
@@ -251,19 +251,7 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
         return 10; // override in subclasses
     }
 
-    public int getMinWaitAfterArrivalTicks() {
-        return MIN_WAIT_AFTER_ARRIVAL_TICKS;
-    }
-
-    public int getMaxWaitAfterArrivalTicks() {
-        return MAX_WAIT_AFTER_ARRIVAL_TICKS;
-    }
-
     public abstract int getPaymentSlotSize();
-
-    public int getPostArrivalWaitTicks(RandomSource randomSource) {
-        return randomSource.nextIntBetweenInclusive(this.getMinWaitAfterArrivalTicks(), this.getMaxWaitAfterArrivalTicks());
-    }
 
     @Override
     public TouristLocationStats getStatistics() {
@@ -419,16 +407,25 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
         }
 
         this.pruneInvalidTargets(serverLevel);
+
         List<ExperienceTarget> targetList = new ArrayList<>(this.targets);
         if (!this.orderedTargets) {
             Collections.shuffle(targetList);
         }
+
         return targetList;
     }
 
     @Override
     public UUID getUUID() {
         return this.uuid;
+    }
+
+    @Override
+    public VisitResult getVisitResult(@NonNull ExperienceVisit visit) {
+        // The experience should override this if a result is desirable at the end of a visit and there's no experience goal
+        // that is responsible for updating the current experience with a result.
+        return VisitResult.NO_RESULT;
     }
 
     @Override
@@ -577,7 +574,7 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
         if (!remainingTargets.isEmpty()) {
             remainingTargets.removeFirst(); // remove target
         }
-        return visit.withTargets(remainingTargets);
+        return visit.withTargets(remainingTargets).withResult(VisitResult.UNFAVORABLE);
     }
 
     @Override
@@ -629,7 +626,7 @@ public abstract class AbstractExperienceBlockEntity extends BaseContainerBlockEn
         // Use a Runnable to make compiler catch forgotten updates when new VisitResult enums are added.
         Runnable update = switch (result) {
             case ARRIVED -> () -> this.statistics.recordVisit(currentTimeTicks);
-            case GOOD, GREAT -> this.statistics::recordCompletedVisit;
+            case NO_RESULT, GOOD, GREAT -> this.statistics::recordCompletedVisit;
             case UNFAVORABLE -> this.statistics::recordAbandonedVisit;
             case LOST -> this.statistics::recordNavFailure;
             case CLOSED_EARLY -> this.statistics::recordClosedEarly;

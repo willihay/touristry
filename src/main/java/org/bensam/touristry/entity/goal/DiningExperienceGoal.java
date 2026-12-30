@@ -45,16 +45,14 @@ public class DiningExperienceGoal extends LookAtTargetGoal {
 
     public DiningExperienceGoal(
             TouristEntity tourist,
+            GoalType goalType,
             BlockPos diningExperiencePos,
             BlockPos actionPos,
             Vec3 lookAtPos,
             int startingTickCount,
-            int timeAtTarget,
-            boolean isOrderingHere,
-            boolean isEatingHere,
-            boolean isPayingHere
+            int timeAtTarget
     ) {
-        super(tourist, lookAtPos, false, !isEatingHere, true);
+        super(tourist, lookAtPos, goalType == GoalType.PAY, goalType != GoalType.EAT, goalType != GoalType.PAY);
         this.tourist = tourist;
         this.diningExperiencePos = diningExperiencePos;
         this.actionPos = actionPos;
@@ -62,10 +60,11 @@ public class DiningExperienceGoal extends LookAtTargetGoal {
         this.tickCount = this.adjustedTickDelay(startingTickCount);
         this.adjustedTimeAtTarget = this.adjustedTickDelay(timeAtTarget);
         this.durationAtTarget = Math.max(0, timeAtTarget - startingTickCount);
-        this.isOrderingHere = isOrderingHere;
-        this.isEatingHere = isEatingHere;
-        this.isPayingHere = isPayingHere;
-        this.isLingeringHere = isEatingHere && tourist.getMind().wantsToLingerAtExperience();
+
+        this.isOrderingHere = goalType == GoalType.ORDER;
+        this.isEatingHere = goalType == GoalType.EAT;
+        this.isPayingHere = this.isOrderingHere || goalType == GoalType.PAY;
+        this.isLingeringHere = this.isEatingHere && tourist.getMind().wantsToLingerAtExperience();
     }
 
     @Override
@@ -79,11 +78,11 @@ public class DiningExperienceGoal extends LookAtTargetGoal {
         }
 
         List<String> actions = new ArrayList<>();
-        if (this.isEatingHere) {
-            actions.add("sitting and eating");
-        }
         if (this.isOrderingHere) {
             actions.add("ordering from menu with a budget of " + allowance);
+        }
+        if (this.isEatingHere) {
+            actions.add("sitting and eating");
         }
         if (this.isPayingHere) {
             actions.add("paying for food");
@@ -176,7 +175,7 @@ public class DiningExperienceGoal extends LookAtTargetGoal {
             }
 
             // Mark finished at this target.
-            this.tourist.getMind().finishTargetGoal();
+            this.tourist.getMind().finishTargetGoal(serverLevel);
         }
     }
 

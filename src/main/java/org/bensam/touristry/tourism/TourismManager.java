@@ -28,6 +28,7 @@ import java.time.LocalDate;
 import java.time.Month;
 import java.util.*;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 public final class TourismManager {
     public record ScheduledTouristSpawn(int timeOfDay, UUID beaconUUID) {}
@@ -351,6 +352,24 @@ public final class TourismManager {
                 .filter(exp -> exp.getBlockPos().distSqr(beaconPos) <= radiusSq)
                 .sorted(Comparator.comparingDouble(exp -> exp.getBlockPos().distSqr(beaconPos)))
                 .toList();
+    }
+
+    public static List<TouristExperience> getTouristExperiencesNearPos(ServerLevel serverLevel, BlockPos blockPos, boolean sortByDistance) {
+        if (!isOverworld(serverLevel)) {
+            return List.of();
+        }
+
+        pruneInvalidTouristExperiences(serverLevel);
+
+        double radiusSq = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxDistanceToExperienceSquared();
+        Stream<TouristExperience> stream = loadedExperiences.values().stream()
+                .filter(exp -> exp.getBlockPos().distSqr(blockPos) <= radiusSq);
+
+        if (sortByDistance) {
+            stream = stream.sorted(Comparator.comparingDouble(exp -> exp.getBlockPos().distSqr(blockPos)));
+        }
+
+        return stream.toList();
     }
 
     public static void pruneInvalidTouristExperiences(ServerLevel serverLevel) {
@@ -822,8 +841,10 @@ public final class TourismManager {
         );
 
         tourist.snapTo(spawnPoint, serverLevel.random.nextFloat() * 360.0F, 0.0F);
-        tourist.getMind().postInitialize();
+        tourist.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(tourist.blockPosition()), EntitySpawnReason.EVENT, null);
 
+        /*
+        // TODO: Move to tourist mind - plan next move
         // Choose whether tourist travels to the closest experience or chooses a random experience.
         if (serverLevel.getRandom().nextDouble() < 0.75) {
             double radiusSq = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxDistanceToExperienceSquared();
@@ -840,14 +861,14 @@ public final class TourismManager {
         } else {
             tourist.getMind().prepareForJourney(beaconBlockEntity);
         }
-
-        tourist.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(tourist.blockPosition()), EntitySpawnReason.EVENT, null);
+         */
 
         String name = TouristNameGenerator.generateName(serverLevel.getRandom());
         tourist.setCustomName(Component.literal(name));
 
         serverLevel.addFreshEntity(tourist);
         tourist.playTeleportEffects(serverLevel);
+        tourist.getMind().onSpawn(beaconBlockEntity, null);
     }
 
     public static boolean trySpawnTourist(ServerLevel serverLevel, @Nullable BlockPos requestedSpawnPoint, @Nullable BlockEntity blockEntity, boolean worldOverride) {
@@ -891,10 +912,6 @@ public final class TourismManager {
         }
 
         tourist.snapTo(spawnPoint, serverLevel.random.nextFloat() * 360.0F, 0.0F);
-        tourist.getMind().postInitialize();
-        if (blockEntity != null) {
-            tourist.getMind().prepareForJourney(blockEntity);
-        }
         tourist.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(tourist.blockPosition()), EntitySpawnReason.COMMAND, null);
 
         String name = TouristNameGenerator.generateName(serverLevel.getRandom());
@@ -902,6 +919,13 @@ public final class TourismManager {
 
         serverLevel.addFreshEntity(tourist);
         tourist.playTeleportEffects(serverLevel);
+
+        if (blockEntity instanceof TouristBeaconBlockEntity beaconBlockEntity) {
+            tourist.getMind().onSpawn(beaconBlockEntity, null);
+        } else if (blockEntity instanceof AbstractExperienceBlockEntity experienceBlockEntity) {
+            tourist.getMind().onSpawn(null, experienceBlockEntity);
+        }
+
         return true;
     }
 

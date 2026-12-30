@@ -31,6 +31,30 @@ public record ExperienceVisit(
         return this.targetsCompleted == this.totalTargets;
     }
 
+    public ExperienceVisit withResult(VisitResult result) {
+        return new ExperienceVisit(
+                this.experienceUUID(),
+                this.budgetRemaining(),
+                this.remainingTargets(),
+                this.targetsCompleted(),
+                this.totalTargets(),
+                result,
+                this.hasReviewed()
+        );
+    }
+
+    public ExperienceVisit withReviewed() {
+        return new ExperienceVisit(
+                this.experienceUUID(),
+                this.budgetRemaining(),
+                this.remainingTargets(),
+                this.targetsCompleted(),
+                this.totalTargets(),
+                this.result(),
+                true
+        );
+    }
+
     public ExperienceVisit withTargets(List<ExperienceTarget> targets) {
         return new ExperienceVisit(
                 this.experienceUUID(),

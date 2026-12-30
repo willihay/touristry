@@ -249,7 +249,7 @@ public class ExperienceTargetKeyItem extends Item {
     }
 
     private boolean validateTargetDistance(Player player, TouristExperience experience, BlockPos targetPos) {
-        double maxDistance = experience.getMaxRangeToTarget();
+        double maxDistance = experience.getMaxDistanceToTarget();
         double maxDistanceSq = maxDistance * maxDistance;
         if (targetPos.distSqr(experience.getBlockPos()) > maxDistanceSq) {
             player.displayClientMessage(

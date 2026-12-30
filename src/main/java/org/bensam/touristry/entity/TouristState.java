@@ -11,20 +11,14 @@ import java.util.Locale;
 // - TouristMind::getStateTargetName
 public enum TouristState implements StringRepresentable {
     IDLE(false, false, TouristLocation.WORLD, TouristLocation.WORLD),
-    TRAVELING_TO_BEACON(true, false, TouristLocation.WORLD, TouristLocation.BEACON),
-    WAITING_AT_BEACON(false, false, TouristLocation.BEACON, TouristLocation.BEACON),
-    CHOOSING_EXPERIENCE_NEAR_BEACON(true, false, TouristLocation.BEACON, TouristLocation.BEACON),
-    TRAVELING_TO_EXPERIENCE(false, true, TouristLocation.BEACON, TouristLocation.EXPERIENCE),
-    WAITING_AT_EXPERIENCE(false, false, TouristLocation.EXPERIENCE, TouristLocation.EXPERIENCE),
-    ENTERING_EXPERIENCE(false, true, TouristLocation.EXPERIENCE, TouristLocation.EXPERIENCE),
-    CHOOSING_EXPERIENCE_TARGET(false, true, TouristLocation.EXPERIENCE, TouristLocation.EXPERIENCE),
-    TRAVELING_TO_EXPERIENCE_TARGET(false, true, TouristLocation.EXPERIENCE, TouristLocation.EXPERIENCE),
-    EXPERIENCING_TARGET(false, true, TouristLocation.EXPERIENCE, TouristLocation.EXPERIENCE),
-    WANDERING_AT_BEACON(true, false, TouristLocation.BEACON, TouristLocation.BEACON),
-    WANDERING_AT_EXPERIENCE(false, true, TouristLocation.EXPERIENCE, TouristLocation.EXPERIENCE),
-    WANDERING_WORLD(false, false, TouristLocation.WORLD, TouristLocation.WORLD),
-    PLANNING_NEXT_MOVE(false, false, TouristLocation.WORLD, TouristLocation.WORLD),
     DESPAWNING(false, false, TouristLocation.WORLD, TouristLocation.WORLD),
+    EXPERIENCING_TARGET(false, true, TouristLocation.EXPERIENCE, TouristLocation.EXPERIENCE),
+    LOOKING_AROUND(false, false, TouristLocation.WORLD, TouristLocation.WORLD),
+    TRAVELING_TO_BEACON(true, false, TouristLocation.WORLD, TouristLocation.BEACON),
+    TRAVELING_TO_EXPERIENCE(false, true, TouristLocation.BEACON, TouristLocation.EXPERIENCE),
+    TRAVELING_TO_EXPERIENCE_TARGET(false, true, TouristLocation.EXPERIENCE, TouristLocation.EXPERIENCE),
+    WANDERING_NEARBY(false, false, TouristLocation.WORLD, TouristLocation.WORLD),
+    WANDERING_WORLD(false, false, TouristLocation.WORLD, TouristLocation.WORLD),
     FINISHED(false, false, TouristLocation.WORLD, TouristLocation.WORLD);
 
     public static final Codec<TouristState> CODEC = StringRepresentable.fromEnum(TouristState::values);
@@ -46,10 +40,6 @@ public enum TouristState implements StringRepresentable {
         return name().toLowerCase(Locale.ROOT);
     }
 
-    public boolean isAtBeacon() {
-        return this.touristLocation == TouristLocation.BEACON;
-    }
-
     public boolean isAtExperience() {
         return this.touristLocation == TouristLocation.EXPERIENCE;
     }
@@ -62,12 +52,16 @@ public enum TouristState implements StringRepresentable {
         return this.touristLocation != TouristLocation.WORLD;
     }
 
+    public boolean isLookingAround() {
+        return this == LOOKING_AROUND;
+    }
+
     public boolean isTraveling() {
         return this == TRAVELING_TO_BEACON || this == TRAVELING_TO_EXPERIENCE || this == TRAVELING_TO_EXPERIENCE_TARGET;
     }
 
     public boolean isWandering() {
-        return this == WANDERING_WORLD || this == WANDERING_AT_BEACON || this == WANDERING_AT_EXPERIENCE;
+        return this == WANDERING_WORLD || this == WANDERING_NEARBY;
     }
 
     public boolean requiresBeaconPos() {

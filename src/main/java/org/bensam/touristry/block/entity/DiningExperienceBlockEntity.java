@@ -25,7 +25,9 @@ import org.bensam.touristry.block.SeatBlock;
 import org.bensam.touristry.entity.TouristEntity;
 import org.bensam.touristry.entity.TouristItemInterest;
 import org.bensam.touristry.entity.goal.DiningExperienceGoal;
+import org.bensam.touristry.entity.goal.GoalType;
 import org.bensam.touristry.menu.DiningExperienceMenu;
+import org.bensam.touristry.tourism.VisitResult;
 import org.bensam.touristry.tourism.experience.*;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -33,15 +35,13 @@ import org.jspecify.annotations.Nullable;
 import java.util.*;
 
 public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
-    public static final int IDEAL_TARGET_APPROACH_DISTANCE = 1; // Tourist should try to stand this far away for dining spot targets
     public static final int MAX_TARGET_APPROACH_DISTANCE = 4; // Skip target if tourist can't get closer than this distance
-    public static final int MAX_RANGE_TO_TARGET = 100;
+    public static final int MIN_WAIT_AFTER_ARRIVAL_TICKS = 40;
+    public static final int MAX_WAIT_AFTER_ARRIVAL_TICKS = 100;
     public static final int MIN_TICKS_CHOOSING_FOOD_AT_COUNTER = 80;
     public static final int MAX_TICKS_CHOOSING_FOOD_AT_COUNTER = 200;
     public static final int MIN_TICKS_EATING_FOOD = 500;
     public static final int MAX_TICKS_EATING_FOOD = 1500;
-    public static final int MIN_WAIT_AFTER_ARRIVAL_TICKS = 0;
-    public static final int MAX_WAIT_AFTER_ARRIVAL_TICKS = 0;
     public static final int TICKS_AT_BLOCK_WHEN_PAYING = 60;
     public static final int PAYMENT_SLOT_SIZE = 9;
     private static final int[] PANTRY_TARGET_OVERLAY_COLORS = { 0xFFFFC814, 0xFF91C0FF };
@@ -78,38 +78,42 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
     }
 
     @Override
-    public @Nullable Goal createGoalForTarget(TouristEntity tourist, ServerLevel serverLevel, ExperienceTarget target) {
-        Vec3 lookAtPos = Vec3.atCenterOf(target.pos());
-        int ticksAtBlock = 0;
-        boolean isOrderingHere = tourist.getShoppingBag().isEmpty();
-        boolean isPayingHere = target.pos().equals(this.getBlockPos());
-        boolean isEatingHere = !isPayingHere;
+    public @Nullable Goal createGoalForTarget(TouristEntity tourist, ServerLevel serverLevel, ExperienceTarget target, int targetsCompleted, int totalTargets) {
+        GoalType goalType;
+        Vec3 lookAtPos = Vec3.atCenterOf(target.pos().above());
+        int ticksAtTarget;
 
-        // Determine how long the tourist will visibly pause at the target.
-        if (isEatingHere) {
+        if (target.pos().equals(this.getBlockPos())) {
+            if (targetsCompleted == 0) {
+                goalType = GoalType.ORDER;
+                if (totalTargets == 1) {
+                    ticksAtTarget = tourist.getRandom().nextIntBetweenInclusive(MIN_TICKS_CHOOSING_FOOD_AT_COUNTER, MAX_TICKS_CHOOSING_FOOD_AT_COUNTER);
+                } else {
+                    ticksAtTarget = tourist.getRandom().nextIntBetweenInclusive(MIN_WAIT_AFTER_ARRIVAL_TICKS, MAX_WAIT_AFTER_ARRIVAL_TICKS);
+                }
+            } else {
+                goalType = GoalType.PAY;
+                ticksAtTarget = TICKS_AT_BLOCK_WHEN_PAYING;
+            }
+        } else {
+            goalType = GoalType.EAT;
             // Calculate the table position to look at, assuming the target is a seat.
             BlockState seatState = serverLevel.getBlockState(target.pos());
             if (seatState.getBlock() instanceof SeatBlock) {
                 Direction lookDirection = seatState.getValue(SeatBlock.FACING);
                 lookAtPos = Vec3.atCenterOf(target.pos().relative(lookDirection).above());
             }
-            ticksAtBlock = tourist.getRandom().nextIntBetweenInclusive(MIN_TICKS_EATING_FOOD, MAX_TICKS_EATING_FOOD);
-        } else if (isOrderingHere) {
-            ticksAtBlock = tourist.getRandom().nextIntBetweenInclusive(MIN_TICKS_CHOOSING_FOOD_AT_COUNTER, MAX_TICKS_CHOOSING_FOOD_AT_COUNTER);
-        } else if (isPayingHere) {
-            ticksAtBlock = TICKS_AT_BLOCK_WHEN_PAYING;
+            ticksAtTarget = tourist.getRandom().nextIntBetweenInclusive(MIN_TICKS_EATING_FOOD, MAX_TICKS_EATING_FOOD);
         }
 
         return new DiningExperienceGoal(
                 tourist,
+                goalType,
                 this.getBlockPos(),
                 target.pos(),
                 lookAtPos,
                 tourist.getTicksAtCurrentTarget(),
-                ticksAtBlock,
-                isOrderingHere,
-                isEatingHere,
-                isPayingHere
+                ticksAtTarget
         );
     }
 
@@ -151,21 +155,6 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
         return Component.translatable("block.touristry.dining_experience");
     }
 
-    @Override
-    public int getMaxRangeToTarget() {
-        return MAX_RANGE_TO_TARGET;
-    }
-
-    @Override
-    public int getMinWaitAfterArrivalTicks() {
-        return MIN_WAIT_AFTER_ARRIVAL_TICKS;
-    }
-
-    @Override
-    public int getMaxWaitAfterArrivalTicks() {
-        return MAX_WAIT_AFTER_ARRIVAL_TICKS;
-    }
-
     public @Nullable ItemPrice getMenuPrice(int index) {
         List<ItemPrice> menuPriceList = this.getMenuPrices();
 
@@ -200,12 +189,7 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
     }
 
     @Override
-    public int getTargetIdealApproachDistance() {
-        return IDEAL_TARGET_APPROACH_DISTANCE;
-    }
-
-    @Override
-    public int getTargetMaxApproachDistance() {
+    public int getMaxApproachDistanceToTarget() {
         return MAX_TARGET_APPROACH_DISTANCE;
     }
 
@@ -233,18 +217,7 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
         List<ExperienceTarget> targetList = new ArrayList<>();
         this.pruneInvalidTargets(serverLevel);
 
-        if (tourist.getMind().wantsSeatAtDiningExperience()) {
-            // Try to reserve a seat.
-            ExperienceTarget reservation = this.makeReservation(tourist);
-
-            // Add the seating reservation as the first target, if applicable.
-            // If there's no reservation, tourist will try to buy food "at the counter" (from the dining experience).
-            if (reservation != null) {
-                targetList.add(reservation);
-            }
-        }
-
-        // Tourists finish their dining experience at the block entity to pay for their food.
+        // Add dining experience block as first target so that tourists either order here or pause here before continuing on to their seat.
         targetList.add(new ExperienceTarget(
                 this.getBlockPos(),
                 this.getApproachFromDirection(),
@@ -253,6 +226,27 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
                 "",
                 null
         ));
+
+        if (tourist.getMind().wantsSeatAtDiningExperience()) {
+            // Try to reserve a seat.
+            ExperienceTarget reservation = this.makeReservation(tourist);
+
+            // Add the seating reservation as the first target, if applicable.
+            // If there's no reservation, tourist will try to buy food "at the counter" (from the dining experience).
+            if (reservation != null) {
+                targetList.add(reservation);
+
+                // Tourists finish their dining experience at the block entity to pay for their food.
+                targetList.add(new ExperienceTarget(
+                        this.getBlockPos(),
+                        this.getApproachFromDirection(),
+                        null,
+                        serverLevel.getDayTime(),
+                        "",
+                        null
+                ));
+            }
+        }
 
         return targetList;
     }
@@ -345,7 +339,7 @@ public class DiningExperienceBlockEntity extends AbstractExperienceBlockEntity {
         // If tourist gets lost traveling either to their seat OR back to the dining experience to pay for their visit,
         // remove ALL remaining targets so that they leave without paying.
         List<ExperienceTarget> remainingTargets = new ArrayList<>();
-        return visit.withTargets(remainingTargets);
+        return visit.withTargets(remainingTargets).withResult(VisitResult.LOST);
     }
 
     @Override

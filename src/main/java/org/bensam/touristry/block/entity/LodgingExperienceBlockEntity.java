@@ -25,6 +25,7 @@ import org.bensam.touristry.entity.TouristEntity;
 import org.bensam.touristry.entity.goal.GoalType;
 import org.bensam.touristry.entity.goal.LodgingExperienceGoal;
 import org.bensam.touristry.menu.LodgingExperienceMenu;
+import org.bensam.touristry.tourism.VisitResult;
 import org.bensam.touristry.tourism.experience.ExperienceTarget;
 import org.bensam.touristry.tourism.experience.ExperienceVisit;
 import org.jspecify.annotations.NonNull;
@@ -33,9 +34,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.*;
 
 public class LodgingExperienceBlockEntity extends AbstractExperienceBlockEntity {
-    public static final int IDEAL_TARGET_APPROACH_DISTANCE = 1; // Tourist should try to stand this far away for bed targets
-    public static final int MAX_TARGET_APPROACH_DISTANCE = 3; // Skip target if tourist can't get closer than this distance
-    public static final int MAX_RANGE_TO_TARGET = 100;
     public static final int MIN_WAIT_AFTER_ARRIVAL_TICKS = 100;
     public static final int MAX_WAIT_AFTER_ARRIVAL_TICKS = 200;
     public static final int TICKS_AT_BLOCK_WHEN_PAYING = 100;
@@ -59,23 +57,29 @@ public class LodgingExperienceBlockEntity extends AbstractExperienceBlockEntity 
     }
 
     @Override
-    public @Nullable Goal createGoalForTarget(TouristEntity tourist, ServerLevel serverLevel, ExperienceTarget target) {
-        int ticksAtBlock = 0;
-        boolean isPayingHere = target.pos().equals(this.getBlockPos());
+    public @Nullable Goal createGoalForTarget(TouristEntity tourist, ServerLevel serverLevel, ExperienceTarget target, int targetsCompleted, int totalTargets) {
+        GoalType goalType;
+        int ticksAtTarget;
 
-        // Determine how long the tourist will visibly pause at the target.
-        if (isPayingHere) {
-            ticksAtBlock = TICKS_AT_BLOCK_WHEN_PAYING;
+        if (target.pos().equals(this.getBlockPos())) {
+            if (targetsCompleted == 0) {
+                goalType = GoalType.ARRIVE;
+                ticksAtTarget = tourist.getRandom().nextIntBetweenInclusive(MIN_WAIT_AFTER_ARRIVAL_TICKS, MAX_WAIT_AFTER_ARRIVAL_TICKS);
+            } else {
+                goalType = GoalType.PAY;
+                ticksAtTarget = TICKS_AT_BLOCK_WHEN_PAYING;
+            }
         } else {
-            ticksAtBlock = tourist.getRandom().nextIntBetweenInclusive(20, 100);
+            goalType = GoalType.SLEEP;
+            ticksAtTarget = tourist.getRandom().nextIntBetweenInclusive(20, 100);
         }
 
         return new LodgingExperienceGoal(
                 tourist,
-                isPayingHere ? GoalType.PAY : GoalType.SLEEP,
+                goalType,
                 target.pos(),
                 tourist.getTicksAtCurrentTarget(),
-                ticksAtBlock
+                ticksAtTarget
         );
     }
 
@@ -103,33 +107,8 @@ public class LodgingExperienceBlockEntity extends AbstractExperienceBlockEntity 
     }
 
     @Override
-    public int getMaxRangeToTarget() {
-        return MAX_RANGE_TO_TARGET;
-    }
-
-    @Override
-    public int getMinWaitAfterArrivalTicks() {
-        return MIN_WAIT_AFTER_ARRIVAL_TICKS;
-    }
-
-    @Override
-    public int getMaxWaitAfterArrivalTicks() {
-        return MAX_WAIT_AFTER_ARRIVAL_TICKS;
-    }
-
-    @Override
     public int getPaymentSlotSize() {
         return PAYMENT_SLOT_SIZE;
-    }
-
-    @Override
-    public int getTargetIdealApproachDistance() {
-        return IDEAL_TARGET_APPROACH_DISTANCE;
-    }
-
-    @Override
-    public int getTargetMaxApproachDistance() {
-        return MAX_TARGET_APPROACH_DISTANCE;
     }
 
     @Override
@@ -138,7 +117,18 @@ public class LodgingExperienceBlockEntity extends AbstractExperienceBlockEntity 
             return Collections.emptyList();
         }
 
+        List<ExperienceTarget> targetList = new ArrayList<>();
         this.pruneInvalidTargets(serverLevel);
+
+        // Add lodging experience block as first target so that tourists pause here before continuing on to their bed.
+        targetList.add(new ExperienceTarget(
+                this.getBlockPos(),
+                this.getApproachFromDirection(),
+                null,
+                serverLevel.getDayTime(),
+                "",
+                null
+        ));
 
         // Check if tourist already has reservation here.
         ExperienceTarget reservation = this.locateReservation(tourist);
@@ -147,12 +137,11 @@ public class LodgingExperienceBlockEntity extends AbstractExperienceBlockEntity 
         if (reservation == null) {
             reservation = this.makeReservation(tourist);
             if (reservation == null) {
-                return Collections.emptyList();
+                return targetList;
             }
         }
 
-        // Add the bed as the first target for this visit.
-        List<ExperienceTarget> targetList = new ArrayList<>();
+        // Add the bed as the next target for this visit.
         targetList.add(reservation);
 
         // Tourists finish their lodging experience at the block entity to pay for their stay.
@@ -202,7 +191,7 @@ public class LodgingExperienceBlockEntity extends AbstractExperienceBlockEntity 
         // If tourist gets lost traveling either to their bed OR back to the lodging experience to pay for their visit,
         // remove ALL remaining targets so that they leave without paying.
         List<ExperienceTarget> remainingTargets = new ArrayList<>();
-        return visit.withTargets(remainingTargets);
+        return visit.withTargets(remainingTargets).withResult(VisitResult.LOST);
     }
 
     @Override

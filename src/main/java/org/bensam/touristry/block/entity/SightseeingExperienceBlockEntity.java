@@ -20,15 +20,22 @@ import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.bensam.touristry.ModBlockEntities;
 import org.bensam.touristry.entity.TouristEntity;
+import org.bensam.touristry.entity.goal.GoalType;
 import org.bensam.touristry.entity.goal.SightseeingExperienceGoal;
 import org.bensam.touristry.menu.SightseeingExperienceMenu;
+import org.bensam.touristry.tourism.VisitResult;
 import org.bensam.touristry.tourism.experience.ExperienceTarget;
+import org.bensam.touristry.tourism.experience.ExperienceVisit;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 public class SightseeingExperienceBlockEntity extends AbstractExperienceBlockEntity {
     public static final int IDEAL_TARGET_APPROACH_DISTANCE = 2; // Tourist should try to stand this far away for sightseeing targets
     public static final int MAX_TARGET_APPROACH_DISTANCE = 6; // Skip target if tourist can't get closer than this distance
-    public static final int MAX_RANGE_TO_TARGET = 100;
+    public static final int MIN_WAIT_AFTER_ARRIVAL_TICKS = 60;
+    public static final int MAX_WAIT_AFTER_ARRIVAL_TICKS = 200;
     public static final int MIN_TICKS_AT_TARGET = 100;
     public static final int PAYMENT_SLOT_SIZE = 9;
     public static final int TARGET_KEY_INDEX = PAYMENT_SLOT_SIZE;
@@ -40,7 +47,18 @@ public class SightseeingExperienceBlockEntity extends AbstractExperienceBlockEnt
     }
 
     @Override
-    public @Nullable Goal createGoalForTarget(TouristEntity tourist, ServerLevel serverLevel, ExperienceTarget target) {
+    public @Nullable Goal createGoalForTarget(TouristEntity tourist, ServerLevel serverLevel, ExperienceTarget target, int targetsCompleted, int totalTargets) {
+        if (target.pos().equals(this.getBlockPos())) {
+            // Tourist is stopping at experience block before continuing to sights.
+            return new SightseeingExperienceGoal(
+                    tourist,
+                    GoalType.ARRIVE,
+                    target.pos(),
+                    tourist.getTicksAtCurrentTarget(),
+                    tourist.getRandom().nextIntBetweenInclusive(MIN_WAIT_AFTER_ARRIVAL_TICKS, MAX_WAIT_AFTER_ARRIVAL_TICKS)
+            );
+        }
+
         // Calculate duration modifier as needed.
         int durationModifier = 0;
         if (target.isBlock()) {
@@ -66,6 +84,7 @@ public class SightseeingExperienceBlockEntity extends AbstractExperienceBlockEnt
 
         return new SightseeingExperienceGoal(
                 tourist,
+                GoalType.LOOK,
                 target.pos(),
                 tourist.getTicksAtCurrentTarget(),
                 MIN_TICKS_AT_TARGET + durationModifier);
@@ -82,23 +101,40 @@ public class SightseeingExperienceBlockEntity extends AbstractExperienceBlockEnt
     }
 
     @Override
-    public int getMaxRangeToTarget() {
-        return MAX_RANGE_TO_TARGET;
-    }
-
-    @Override
     public int getPaymentSlotSize() {
         return PAYMENT_SLOT_SIZE;
     }
 
     @Override
-    public int getTargetIdealApproachDistance() {
+    public int getIdealApproachDistanceToTarget() {
         return IDEAL_TARGET_APPROACH_DISTANCE;
     }
 
     @Override
-    public int getTargetMaxApproachDistance() {
+    public int getMaxApproachDistanceToTarget() {
         return MAX_TARGET_APPROACH_DISTANCE;
+    }
+
+    @Override
+    public List<ExperienceTarget> getTargetsForVisit(TouristEntity tourist, ServerLevel serverLevel) {
+        List<ExperienceTarget> targetList = super.getTargetsForVisit(tourist, serverLevel);
+
+        // Add sightseeing experience block as first target so that tourists pause here before continuing on to the sights.
+        targetList.addFirst(new ExperienceTarget(
+                this.getBlockPos(),
+                this.getApproachFromDirection(),
+                null,
+                serverLevel.getDayTime(),
+                "",
+                null
+        ));
+
+        return targetList;
+    }
+
+    @Override
+    public VisitResult getVisitResult(@NonNull ExperienceVisit visit) {
+        return visit.targetsCompleted() > 1 && visit.allTargetsCompleted() ? VisitResult.GOOD : VisitResult.NO_RESULT;
     }
 
     private boolean isSightseeingBlock(BlockState blockState) {

@@ -23,7 +23,7 @@ public class LodgingExperienceGoal extends LookAtTargetGoal {
     private String targetName;
 
     public LodgingExperienceGoal(TouristEntity tourist, GoalType goalType, BlockPos targetPos, int startingTickCount, int timeAtTarget) {
-        super(tourist, Vec3.atCenterOf(targetPos), false, true, true);
+        super(tourist, Vec3.atCenterOf(targetPos), goalType == GoalType.ARRIVE, true, true);
         this.goalType = goalType;
         this.tourist = tourist;
         this.targetPos = targetPos;
@@ -43,7 +43,14 @@ public class LodgingExperienceGoal extends LookAtTargetGoal {
             this.targetName = visit.remainingTargets().getFirst().getDisplayName(getServerLevel(this.tourist)).getString();
         }
 
-        if (this.goalType == GoalType.SLEEP) {
+        if (this.goalType == GoalType.ARRIVE) {
+            TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
+                    this,
+                    "{} is looking at lodging experience block for {} ticks",
+                    this.tourist.getName().getString(),
+                    this.durationTicks
+            );
+        } else if (this.goalType == GoalType.SLEEP) {
             if (this.startedSleeping) {
                 TouristEntity.logGoalActivity(Verbosity.MINOR_EVENTS,
                         this,
@@ -103,12 +110,14 @@ public class LodgingExperienceGoal extends LookAtTargetGoal {
                                 TourismManager.getFriendlyTimeOfDay(this.tourist.getMind().getSleepTimeTicks(), false, false)
                         );
                     } else {
-                        this.tourist.getMind().finishTargetGoal();
+                        this.tourist.getMind().finishTargetGoal(serverLevel);
                     }
                 }
             } else if (this.goalType == GoalType.PAY) {
                 this.payForStay(serverLevel);
-                this.tourist.getMind().finishTargetGoal();
+                this.tourist.getMind().finishTargetGoal(serverLevel);
+            } else {
+                this.tourist.getMind().finishTargetGoal(serverLevel);
             }
         }
     }

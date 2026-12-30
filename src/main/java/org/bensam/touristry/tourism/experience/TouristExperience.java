@@ -16,6 +16,10 @@ import java.util.List;
 import java.util.UUID;
 
 public interface TouristExperience extends Nameable {
+    int DEFAULT_MAX_DISTANCE_TO_TARGET = 100; // Max allowed distance between experience block and a target
+    int DEFAULT_IDEAL_TARGET_APPROACH_DISTANCE = 1; // Tourist should try to stand this far away from targets
+    int DEFAULT_MAX_TARGET_APPROACH_DISTANCE = 3; // Skip target if tourist can't get closer than this distance
+
     UUID getUUID();
     BlockPos getBlockPos();
     Component getDefaultName();
@@ -23,16 +27,17 @@ public interface TouristExperience extends Nameable {
     boolean addBlockTarget(ServerLevel serverLevel, BlockPos blockPos, Direction playerFacing);
     boolean addEntityTarget(ServerLevel serverLevel, BlockPos entityPos, Direction playerFacing, UUID entityUUID);
     boolean canSpendBudgetHere(); // return true if there are ways for a tourist to spend their budget here, NOT including cost of beds
-    @Nullable Goal createGoalForTarget(TouristEntity tourist, ServerLevel serverLevel, ExperienceTarget target);
+    @Nullable Goal createGoalForTarget(TouristEntity tourist, ServerLevel serverLevel, ExperienceTarget target, int targetsCompleted, int totalTargets);
     Direction getApproachFromDirection();
     int getConcurrentCapacity();
     ItemStack getEntryFee();
-    int getMaxRangeToTarget();
+    default int getIdealApproachDistanceToTarget() { return DEFAULT_IDEAL_TARGET_APPROACH_DISTANCE; }
+    default int getMaxApproachDistanceToTarget() { return DEFAULT_MAX_TARGET_APPROACH_DISTANCE; }
+    default int getMaxDistanceToTarget() { return DEFAULT_MAX_DISTANCE_TO_TARGET; }
     TouristLocationStats getStatistics();
-    int getTargetIdealApproachDistance();
-    int getTargetMaxApproachDistance();
     List<TargetOverlayView> getTargetOverlayViews(ServerLevel serverLevel);
     List<ExperienceTarget> getTargetsForVisit(TouristEntity tourist, ServerLevel serverLevel);
+    VisitResult getVisitResult(@NonNull ExperienceVisit visit);
     boolean hasAvailableBeds(); // return true if this experience has available beds where the tourists can spend the night
     boolean hasEntryFee();
     boolean hasTarget(ServerLevel serverLevel, BlockPos blockPos);

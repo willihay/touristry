@@ -26,22 +26,22 @@ public class ShoppingExperienceGoal extends LookAtTargetGoal {
     private static final float CHANCE_TO_WANT_RANDOM_ITEM = 0.1F;
 
     private final TouristEntity tourist;
+    private final boolean isPurchaseCounter;
     private final BlockPos shoppingExperiencePos;
     private final BlockPos targetPos;
     private final int durationAtTarget;
     private final int adjustedTimeAtTarget;
-    private final boolean isPurchaseCounter;
     private int tickCount;
 
-    public ShoppingExperienceGoal(TouristEntity tourist, BlockPos shoppingExperiencePos, BlockPos targetPos, int startingTickCount, int timeAtTarget, boolean isPurchaseCounter) {
+    public ShoppingExperienceGoal(TouristEntity tourist, GoalType goalType, BlockPos shoppingExperiencePos, BlockPos targetPos, int startingTickCount, int timeAtTarget) {
         super(tourist, Vec3.atCenterOf(targetPos), true, true, false);
         this.tourist = tourist;
+        this.isPurchaseCounter = goalType == GoalType.PAY;
         this.shoppingExperiencePos = shoppingExperiencePos;
         this.targetPos = targetPos;
         this.tickCount = this.adjustedTickDelay(startingTickCount);
-        this.adjustedTimeAtTarget = (isPurchaseCounter && this.tourist.getShoppingBag().isEmpty()) ? 0 : this.adjustedTickDelay(timeAtTarget);
+        this.adjustedTimeAtTarget = (this.isPurchaseCounter && this.tourist.getShoppingBag().isEmpty()) ? 0 : this.adjustedTickDelay(timeAtTarget);
         this.durationAtTarget = this.adjustedTimeAtTarget == 0 ? 0 : Math.max(0, timeAtTarget - startingTickCount);
-        this.isPurchaseCounter = isPurchaseCounter;
     }
 
     @Override
@@ -116,7 +116,7 @@ public class ShoppingExperienceGoal extends LookAtTargetGoal {
             }
 
             // Mark finished at this target.
-            this.tourist.getMind().finishTargetGoal();
+            this.tourist.getMind().finishTargetGoal(serverLevel);
         }
     }
 
