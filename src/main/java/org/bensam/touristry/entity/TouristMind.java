@@ -468,33 +468,6 @@ public final class TouristMind {
         }
 
         // Validate prerequisites before transition.
-        TouristBeaconBlockEntity beaconBlockEntity = null;
-        if (newState.requiresBeaconPos()) {
-            if (this.beaconPos != null) {
-                beaconBlockEntity = TourismManager.getBeaconBlockEntity(serverLevel, this.beaconPos);
-            }
-
-            if (beaconBlockEntity == null) {
-                beaconBlockEntity = TourismManager.findClosestBeaconEntity(this.tourist.blockPosition());
-                if (beaconBlockEntity != null) {
-                    this.beaconPos = beaconBlockEntity.getBlockPos();
-                    logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
-                            "{} set new beacon position to {}",
-                            this.tourist.getPlainTextName(),
-                            this.beaconPos.toShortString()
-                    );
-                } else {
-                    logActivity(Verbosity.GAMEPLAY_WARNINGS,
-                            "{} cannot transition to {} - no beacon available",
-                            this.tourist.getPlainTextName(),
-                            newState
-                    );
-                    this.transitionTo(TouristState.WANDERING_WORLD); // fallback
-                    return;
-                }
-            }
-        }
-
         TouristExperience experience = null;
         if (newState.requiresExperiencePos()) {
             if (this.experienceBlockPos != null) {
@@ -527,6 +500,7 @@ public final class TouristMind {
             }
         }
 
+        // Log state change.
         String stateForLogging = this.getStateForLogging(newState);
         if (this.state == newState) {
             logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,

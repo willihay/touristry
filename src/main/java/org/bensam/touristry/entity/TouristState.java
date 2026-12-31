@@ -11,26 +11,24 @@ import java.util.Locale;
 // - TouristMind::getStateForLogging
 // - TouristMind::getStateTargetName
 public enum TouristState implements StringRepresentable {
-    IDLE(false, false, TouristLocation.WORLD, TouristReview.ReviewLocation.NONE),
-    DESPAWNING(false, false, TouristLocation.WORLD, TouristReview.ReviewLocation.NONE),
-    EXPERIENCING_TARGET(false, true, TouristLocation.EXPERIENCE, TouristReview.ReviewLocation.EXPERIENCE),
-    LOOKING_AROUND(false, false, TouristLocation.BEACON, TouristReview.ReviewLocation.NEAREST),
-    TRAVELING_TO_BEACON(true, false, TouristLocation.WORLD, TouristReview.ReviewLocation.BEACON),
-    TRAVELING_TO_EXPERIENCE(false, true, TouristLocation.BEACON, TouristReview.ReviewLocation.EXPERIENCE),
-    TRAVELING_TO_EXPERIENCE_TARGET(false, true, TouristLocation.EXPERIENCE, TouristReview.ReviewLocation.EXPERIENCE),
-    WANDERING_NEARBY(false, false, TouristLocation.BEACON, TouristReview.ReviewLocation.NEAREST),
-    WANDERING_WORLD(false, false, TouristLocation.WORLD, TouristReview.ReviewLocation.NEAREST),
-    FINISHED(false, false, TouristLocation.WORLD, TouristReview.ReviewLocation.NONE);
+    IDLE(false, TouristLocation.WORLD, TouristReview.ReviewLocation.NONE),
+    DESPAWNING(false, TouristLocation.WORLD, TouristReview.ReviewLocation.NONE),
+    EXPERIENCING_TARGET(true, TouristLocation.EXPERIENCE, TouristReview.ReviewLocation.EXPERIENCE),
+    LOOKING_AROUND(false, TouristLocation.BEACON, TouristReview.ReviewLocation.NEAREST),
+    TRAVELING_TO_BEACON(false, TouristLocation.WORLD, TouristReview.ReviewLocation.BEACON),
+    TRAVELING_TO_EXPERIENCE(true, TouristLocation.BEACON, TouristReview.ReviewLocation.EXPERIENCE),
+    TRAVELING_TO_EXPERIENCE_TARGET(true, TouristLocation.EXPERIENCE, TouristReview.ReviewLocation.EXPERIENCE),
+    WANDERING_NEARBY(false, TouristLocation.BEACON, TouristReview.ReviewLocation.NEAREST),
+    WANDERING_WORLD(false, TouristLocation.WORLD, TouristReview.ReviewLocation.NEAREST),
+    FINISHED(false, TouristLocation.WORLD, TouristReview.ReviewLocation.NONE);
 
     public static final Codec<TouristState> CODEC = StringRepresentable.fromEnum(TouristState::values);
 
-    private final boolean requiresBeaconPos;
     private final boolean requiresExperiencePos;
     private final TouristLocation touristLocation;
     private final TouristReview.ReviewLocation reviewTarget;
 
-    TouristState(boolean requiresBeaconPos, boolean requiresExperiencePos, TouristLocation touristLocation, TouristReview.ReviewLocation reviewTarget) {
-        this.requiresBeaconPos = requiresBeaconPos;
+    TouristState(boolean requiresExperiencePos, TouristLocation touristLocation, TouristReview.ReviewLocation reviewTarget) {
         this.requiresExperiencePos = requiresExperiencePos;
         this.touristLocation = touristLocation;
         this.reviewTarget = reviewTarget;
@@ -63,10 +61,6 @@ public enum TouristState implements StringRepresentable {
 
     public boolean isWandering() {
         return this == WANDERING_WORLD || this == WANDERING_NEARBY;
-    }
-
-    public boolean requiresBeaconPos() {
-        return this.requiresBeaconPos;
     }
 
     public boolean requiresExperiencePos() {
