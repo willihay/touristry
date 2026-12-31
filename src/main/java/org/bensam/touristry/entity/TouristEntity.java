@@ -195,7 +195,7 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
     protected void addAdditionalSaveData(ValueOutput valueOutput) {
         logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
                 "Saving {} ({}) base={} clothing={}",
-                this.getName().getString(),
+                this.getPlainTextName(),
                 this.uuid,
                 this.baseModelVariant,
                 this.clothingVariantKey
@@ -226,7 +226,7 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
 
         logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
                 "Loaded {} ({}) base={} clothing={}",
-                this.getName().getString(),
+                this.getPlainTextName(),
                 this.uuid,
                 this.baseModelVariant,
                 this.clothingVariantKey
@@ -389,7 +389,7 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
         if (newItem.cost() == null) {
             logActivity(Verbosity.ERRORS,
                     "{} cannot add null cost item to shopping bag in addToShoppingBag(); caller should lookup default cost first",
-                    this.getName().getString()
+                    this.getPlainTextName()
             );
             return;
         }
@@ -539,10 +539,6 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
     @Override
     public double getContainerInteractionRange() {
         return this.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE);
-    }
-
-    public String getCurrentLocationNameOrPos() {
-        return this.mind.getLocationNameOrPos();
     }
 
     @Override
@@ -713,7 +709,7 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
     public void onRemoval(Entity.@NonNull RemovalReason removalReason) {
         logActivity(Verbosity.LEVEL_1_DIAGNOSTICS,
                 "{} ({}) removed because {}",
-                this.getName().getString(),
+                this.getPlainTextName(),
                 this.getUUID(),
                 removalReason
         );

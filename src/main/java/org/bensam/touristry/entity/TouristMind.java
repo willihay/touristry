@@ -59,7 +59,6 @@ public final class TouristMind {
     private int goodExperiencesToday;
     private List<TouristItemInterest> interests = new ArrayList<>();
     private boolean isHungry;
-    private boolean wantsToStayOvernight;
     private long lastMapToggleTicks; // (not persisted)
     private double mood;
     private int nextMoodCheckTicks; // (not persisted)
@@ -69,6 +68,7 @@ public final class TouristMind {
     private int sleepTimeTicks;
     private int waitTicks;
     private int wakeTimeTicks;
+    private boolean wantsToStayOvernight;
     private final Map<UUID, WaveRecord> waveMemory = new HashMap<>(); // (not persisted)
 
     // Beacon-related
@@ -169,7 +169,7 @@ public final class TouristMind {
             // Inconsistent state - should not be EXPERIENCING_TARGET with no current visit.
             logActivity(Verbosity.GAMEPLAY_WARNINGS,
                     "Load warning: State for {} is EXPERIENCING_TARGET but current experience visit is null",
-                    this.tourist.getName().getString()
+                    this.tourist.getPlainTextName()
             );
             this.planNextMove(serverLevel);
             return;
@@ -179,7 +179,7 @@ public final class TouristMind {
             // Inconsistent state - should have a target.
             logActivity(Verbosity.GAMEPLAY_WARNINGS,
                     "Load warning: State for {} is EXPERIENCING_TARGET but current experience target is null",
-                    this.tourist.getName().getString()
+                    this.tourist.getPlainTextName()
             );
             this.chooseExperienceTarget(serverLevel);
             return;
@@ -191,7 +191,7 @@ public final class TouristMind {
             logActivity(Verbosity.GAMEPLAY_WARNINGS,
                     "Load warning: Experience {} for {} no longer exists",
                     this.currentExperienceVisit.experienceUUID(),
-                    this.tourist.getName().getString()
+                    this.tourist.getPlainTextName()
             );
             this.exitCurrentExperience(serverLevel, VisitResult.UNFAVORABLE, false, null);
             return;
@@ -211,7 +211,7 @@ public final class TouristMind {
             logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
                     "Load: Reconstructed {} for {}",
                     experienceGoal.getClass().getSimpleName(),
-                    this.tourist.getName().getString()
+                    this.tourist.getPlainTextName()
             );
         }
     }
@@ -263,7 +263,6 @@ public final class TouristMind {
         valueOutput.putInt("GoodExperiencesToday", this.goodExperiencesToday);
         valueOutput.putInt("EveningActivityStartTime", this.eveningActivityStartTimeTicks);
         valueOutput.putBoolean("IsHungry", this.isHungry);
-        valueOutput.putBoolean("WantsToStayOvernight", this.wantsToStayOvernight);
         valueOutput.putInt("TicksAtCurrentExperience", this.ticksAtCurrentExperience);
         valueOutput.putInt("TicksAtCurrentTarget", this.ticksAtCurrentTarget);
         valueOutput.putInt("WaitTicks", this.waitTicks);
@@ -272,6 +271,7 @@ public final class TouristMind {
         valueOutput.putInt("DayNumberOfVisit", this.dayNumberOfVisit);
         valueOutput.putInt("SleepTime", this.sleepTimeTicks);
         valueOutput.putInt("WakeTime", this.wakeTimeTicks);
+        valueOutput.putBoolean("WantsToStayOvernight", this.wantsToStayOvernight);
     }
 
     public void readAdditionalSaveData(ValueInput valueInput) {
@@ -315,7 +315,6 @@ public final class TouristMind {
         this.goodExperiencesToday = valueInput.getIntOr("GoodExperiencesToday", 0);
         this.eveningActivityStartTimeTicks = valueInput.getIntOr("EveningActivityStartTime", this.eveningActivityStartTimeTicks);
         this.isHungry = valueInput.getBooleanOr("IsHungry", false);
-        this.wantsToStayOvernight = valueInput.getBooleanOr("WantsToStayOvernight", false);
         this.ticksAtCurrentExperience = valueInput.getIntOr("TicksAtCurrentExperience", 0);
         this.ticksAtCurrentTarget = valueInput.getIntOr("TicksAtCurrentTarget", 0);
         this.waitTicks = valueInput.getIntOr("WaitTicks", 0);
@@ -324,6 +323,7 @@ public final class TouristMind {
         this.dayNumberOfVisit = valueInput.getIntOr("DayNumberOfVisit", this.dayNumberOfVisit);
         this.sleepTimeTicks = valueInput.getIntOr("SleepTime", this.eveningActivityStartTimeTicks);
         this.wakeTimeTicks = valueInput.getIntOr("WakeTime", this.wakeTimeTicks);
+        this.wantsToStayOvernight = valueInput.getBooleanOr("WantsToStayOvernight", false);
 
         // Reconstruct currentExperienceTarget from currentExperienceVisit.
         if (this.currentExperienceVisit != null) {
@@ -480,13 +480,13 @@ public final class TouristMind {
                     this.beaconPos = beaconBlockEntity.getBlockPos();
                     logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
                             "{} set new beacon position to {}",
-                            this.tourist.getName().getString(),
+                            this.tourist.getPlainTextName(),
                             this.beaconPos.toShortString()
                     );
                 } else {
                     logActivity(Verbosity.GAMEPLAY_WARNINGS,
                             "{} cannot transition to {} - no beacon available",
-                            this.tourist.getName().getString(),
+                            this.tourist.getPlainTextName(),
                             newState
                     );
                     this.transitionTo(TouristState.WANDERING_WORLD); // fallback
@@ -504,7 +504,7 @@ public final class TouristMind {
             if (experience == null) {
                 logActivity(Verbosity.GAMEPLAY_WARNINGS,
                         "{} cannot transition to {} - experience block not available",
-                        this.tourist.getName().getString(),
+                        this.tourist.getPlainTextName(),
                         newState
                 );
                 this.planNextMove(serverLevel); // fallback
@@ -518,7 +518,7 @@ public final class TouristMind {
             if (this.targetPos == null) {
                 logActivity(Verbosity.GAMEPLAY_WARNINGS,
                         "{} cannot transition to {} - target BlockPos not set",
-                        this.tourist.getName().getString(),
+                        this.tourist.getPlainTextName(),
                         newState
                 );
                 this.removeCurrentTarget(false);
@@ -531,13 +531,13 @@ public final class TouristMind {
         if (this.state == newState) {
             logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
                     "{} re-entering state {}",
-                    this.tourist.getName().getString(),
+                    this.tourist.getPlainTextName(),
                     stateForLogging
             );
         } else {
             logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
                     "{} transitioning state to {}",
-                    this.tourist.getName().getString(),
+                    this.tourist.getPlainTextName(),
                     stateForLogging
             );
         }
@@ -765,7 +765,7 @@ public final class TouristMind {
             this.injectExperienceGoal(experienceGoal);
             logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
                     "{} injected experience goal {}",
-                    this.tourist.getName().getString(),
+                    this.tourist.getPlainTextName(),
                     experienceGoal.getClass().getSimpleName()
             );
         }
@@ -793,7 +793,7 @@ public final class TouristMind {
         }
         logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
                 "{} wandering in the vicinity for {} ticks",
-                this.tourist.getName().getString(),
+                this.tourist.getPlainTextName(),
                 this.waitTicks
         );
     }
@@ -805,47 +805,18 @@ public final class TouristMind {
         this.waitTicks = this.random().nextIntBetweenInclusive(MIN_ACTIVITY_INTERVAL_TICKS, MAX_ACTIVITY_INTERVAL_TICKS);
         logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
                 "{} wandering world for {} ticks",
-                this.tourist.getName().getString(),
+                this.tourist.getPlainTextName(),
                 this.waitTicks
         );
     }
 
-    private @Nullable TouristBeaconBlockEntity chooseClosestBeaconEntityInRange() {
-        TouristBeaconBlockEntity beaconBlockEntity = TourismManager.findClosestBeaconEntity(this.tourist.blockPosition());
-        if (beaconBlockEntity != null) {
-            double radiusSq = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxDistanceToExperienceSquared();
-            if (this.tourist.blockPosition().distSqr(beaconBlockEntity.getBlockPos()) <= radiusSq) {
-                this.beaconPos = beaconBlockEntity.getBlockPos();
-            }
-        }
-        return beaconBlockEntity;
-    }
-
     private void chooseActivity(ServerLevel serverLevel) {
-
+        // TODO: Add other activity options.
+        this.transitionTo(TouristState.WANDERING_WORLD);
     }
 
     private void chooseExperience(ServerLevel serverLevel) {
         this.clearExperienceSession();
-
-        if (this.wantsToStayOvernight && this.isTimeForEveningActivity()) {
-            this.chooseOvernightLodging(serverLevel);
-            return;
-        }
-
-        this.availableExperienceUUIDs = TourismManager.getTouristExperiencesNearPos(serverLevel, this.tourist.blockPosition(), true)
-                .stream()
-                .filter(TouristExperience::isOpenForBusiness)
-                .filter(experience -> !experience.isLodgingExperience())
-                .map(TouristExperience::getUUID)
-                .collect(Collectors.toCollection(ArrayList::new));
-
-        this.availableExperienceUUIDs.removeAll(this.visitedExperienceUUIDs);
-
-        if (this.availableExperienceUUIDs.isEmpty()) {
-            this.chooseActivity(serverLevel);
-            return;
-        }
 
         // Choose an experience randomly, but tend to prefer one that's close.
         int n = this.availableExperienceUUIDs.size();
@@ -941,8 +912,6 @@ public final class TouristMind {
         // Clear experience-specific goals.
         this.clearInjectedGoals();
 
-        // Reset tracking.
-        this.clearExperienceSession();
         this.planNextMove(serverLevel);
     }
 
@@ -1011,11 +980,11 @@ public final class TouristMind {
             ExperienceTarget target = this.currentExperienceTarget;
             TouristExperience experience = TourismManager.getTouristExperienceById(this.currentExperienceVisit.experienceUUID());
             if (experience != null) {
-                String lostMessage = "got lost traveling to target " + target.getDisplayName(serverLevel).getString() + " at " + experience.getDisplayName().getString();
                 logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
-                        "{} {}",
-                        this.tourist.getName().getString(),
-                        lostMessage
+                        "{} got lost traveling to target {} at {}",
+                        this.tourist.getPlainTextName(),
+                        target.getDisplayName(serverLevel).getString(),
+                        experience.getPlainTextName()
                 );
                 this.currentExperienceVisit = experience.onLostTravelingToTarget(this.currentExperienceVisit);
                 this.chooseExperienceTarget(serverLevel);
@@ -1112,55 +1081,45 @@ public final class TouristMind {
     }
 
     private void planNextMove(ServerLevel serverLevel) {
-        // Choose an experience or other local activity, or just wander the world for a while.
-
-        List<TouristBeaconBlockEntity> closestBeacons;
-        double maxTravelDistanceToNextBeaconSq = ModServerConfigManager.getConfig().touristEntityConfig().getMaxTravelDistanceToNextBeaconSquared();
-        closestBeacons = TourismManager.getTouristBeaconsByDistance(
-                serverLevel,
-                this.tourist.blockPosition(),
-                beaconBlockEntity ->
-                        !this.visitedBeaconUUIDs.contains(beaconBlockEntity.getUUID())
-                                && beaconBlockEntity.isOpenForBusiness()
-                                && this.tourist.blockPosition().distSqr(beaconBlockEntity.getBlockPos()) <= maxTravelDistanceToNextBeaconSq
-        );
-
-        if (!closestBeacons.isEmpty()) {
-            TouristBeaconBlockEntity beaconBlockEntity = closestBeacons.get(this.random().nextInt(closestBeacons.size()));
-            this.prepareForJourney(beaconBlockEntity);
+        if (this.wantsToStayOvernight && this.isTimeForEveningActivity()) {
+            this.chooseOvernightLodging(serverLevel);
             return;
         }
 
-        this.transitionTo(TouristState.WANDERING_WORLD);
-    }
+        float percentOfDayComplete = Math.max(0F, (float) ((serverLevel.getDayTime() % 24000L) - 2000L) / (this.eveningActivityStartTimeTicks - 2000));
 
-    public void prepareForJourney(@NonNull BlockEntity blockEntity) {
-        if (blockEntity instanceof TouristBeaconBlockEntity beaconBlockEntity) {
-            this.clearBeaconSession();
-            this.beaconPos = beaconBlockEntity.getBlockPos().immutable();
-            this.visitedBeaconUUIDs.add(beaconBlockEntity.getUUID());
-            this.chooseExperience((ServerLevel) this.tourist.level());
-        } else if (blockEntity instanceof AbstractExperienceBlockEntity experienceBlockEntity) {
-            this.beaconPos = null;
-            this.experienceBlockPos = experienceBlockEntity.getBlockPos().immutable();
-            if (experienceBlockEntity.isLodgingExperience()) {
-                this.overnightExperienceUUID = experienceBlockEntity.getUUID();
+        if (this.availableExperienceUUIDs.isEmpty()) {
+            this.availableExperienceUUIDs = TourismManager.getTouristExperiencesNearPos(serverLevel, this.tourist.blockPosition(), true)
+                    .stream()
+                    .filter(TouristExperience::isOpenForBusiness)
+                    .filter(experience -> !experience.isLodgingExperience())
+                    .map(TouristExperience::getUUID)
+                    .collect(Collectors.toCollection(ArrayList::new));
+        }
+
+        this.availableExperienceUUIDs.removeAll(this.visitedExperienceUUIDs);
+
+        // If there are no nearby experiences, then either despawn or choose a non-experience-type activity.
+        if (this.availableExperienceUUIDs.isEmpty()) {
+            if (this.random().nextFloat() < percentOfDayComplete * percentOfDayComplete) {
+                logActivity(Verbosity.LEVEL_2_DIAGNOSTICS, "{} is despawning after not finding any more experiences", this.tourist.getPlainTextName());
+                this.transitionTo(TouristState.DESPAWNING);
+                return;
             }
-            this.transitionTo(TouristState.TRAVELING_TO_EXPERIENCE);
-        }
-    }
 
-    public void prepareForJourney(@NonNull TouristBeaconBlockEntity beaconBlockEntity, @NonNull AbstractExperienceBlockEntity experienceBlockEntity) {
-        this.clearBeaconSession();
-        this.beaconPos = beaconBlockEntity.getBlockPos().immutable();
-        this.visitedBeaconUUIDs.add(beaconBlockEntity.getUUID());
-
-        this.experienceBlockPos = experienceBlockEntity.getBlockPos().immutable();
-        if (experienceBlockEntity.isLodgingExperience()) {
-            this.overnightExperienceUUID = experienceBlockEntity.getUUID();
+            this.chooseActivity(serverLevel);
+            return;
         }
 
-        this.transitionTo(TouristState.TRAVELING_TO_EXPERIENCE);
+        // Choose an experience or other local activity.
+        int visitedExperiences = this.visitedExperienceUUIDs.size();
+        int availableExperiences = this.availableExperienceUUIDs.size();
+        float percentExperiencesCompleted = (float) visitedExperiences / availableExperiences;
+        if (this.random().nextFloat() < Math.max(0.1F, Math.min(percentExperiencesCompleted * percentExperiencesCompleted, percentOfDayComplete * percentOfDayComplete))) {
+            this.chooseActivity(serverLevel);
+            return;
+        }
+        this.chooseExperience(serverLevel);
     }
 
     private void prepareToLeaveExperienceEarly() {
@@ -1501,7 +1460,7 @@ public final class TouristMind {
                 if (!itemDamaged || usedOkay) {
                     logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
                             "{} found {} matching interest {}",
-                            this.tourist.getName().getString(),
+                            this.tourist.getPlainTextName(),
                             itemStack.getItem().getName().getString(),
                             interest
                     );
@@ -1638,8 +1597,8 @@ public final class TouristMind {
             this.tourist.setWaving(false);
             logActivity(Verbosity.LEVEL_1_DIAGNOSTICS,
                     "{} stopped waving at {} ({})",
-                    this.tourist.getName().getString(),
-                    entity == null ? "no one" : entity.getName().getString(),
+                    this.tourist.getPlainTextName(),
+                    entity == null ? "no one" : entity.getPlainTextName(),
                     entity == null ? "N/A" : entity.getUUID().toString()
             );
             return;
@@ -1656,8 +1615,8 @@ public final class TouristMind {
                 this.tourist.setWaving(true);
                 logActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
                         "{} waving at {} ({}) count={}",
-                        this.tourist.getName().getString(),
-                        entity.getName().getString(),
+                        this.tourist.getPlainTextName(),
+                        entity.getPlainTextName(),
                         entity.getUUID().toString(),
                         waveRecord.count()
                 );

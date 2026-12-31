@@ -31,7 +31,7 @@ public class TouristRandomStrollGoal extends RandomStrollGoal {
         super.start();
 
         if (this.tourist.isAtTouristLocation()) {
-            String locationName = this.tourist.getCurrentLocationNameOrPos();
+            String locationName = this.tourist.getMind().getLocationNameOrPos();
             if (!locationName.isEmpty()) {
                 TouristEntity.logGoalActivity(Verbosity.LEVEL_2_DIAGNOSTICS,
                         this,
