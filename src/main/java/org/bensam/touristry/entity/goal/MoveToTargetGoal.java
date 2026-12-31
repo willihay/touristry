@@ -124,7 +124,7 @@ public class MoveToTargetGoal extends Goal {
         this.navRetryTicks = this.adjustedTickDelay(FAILED_NAV_RETRY_TICKS);
         this.timerTicks = this.adjustedTickDelay(NAVIGATION_LIMIT_TICKS);
 
-        this.currentVerbosityLevel = ModServerConfigManager.getConfig().touristEntityConfig().getVerbosityLevel();
+        this.currentVerbosityLevel = ModServerConfigManager.getTouristEntityConfig().getVerbosityLevel();
         this.verboseLogging = VERBOSE_LOGGING_OVERRIDE || this.currentVerbosityLevel == Verbosity.LEVEL_1_DIAGNOSTICS;
         this.nextNavigationLogTicks = 0;
         this.observedActivePath = false;

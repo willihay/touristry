@@ -4,7 +4,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
 public record TouristReview(
-        TouristLocation reviewTarget,
+        ReviewLocation reviewTarget,
         VisitResult result,
         boolean applyRatingToTarget,
         boolean announceToNearbyPlayers,
@@ -14,6 +14,13 @@ public record TouristReview(
 ) {
     public static final double MIN_REPUTATION = -100.0;
     public static final double MAX_REPUTATION = 100.0;
+
+    public enum ReviewLocation {
+        NONE,
+        BEACON,
+        EXPERIENCE,
+        NEAREST
+    }
 
     public static double calculateNewReputation(double currentReputation, VisitResult result) {
         double positiveNormalized = Math.max(0.0, currentReputation) / MAX_REPUTATION;

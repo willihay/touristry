@@ -35,6 +35,14 @@ public final class ModServerConfigManager {
                 .normalize();
     }
 
+    public static TourismManagerConfig getTourismManagerConfig() {
+        return config.tourismManagerConfig();
+    }
+
+    public static TouristEntityConfig getTouristEntityConfig() {
+        return config.touristEntityConfig();
+    }
+
     public static void setConfig(ModServerConfig newConfig) {
         config = newConfig;
         save();

@@ -42,6 +42,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.bensam.touristry.ModEntities;
 import org.bensam.touristry.Touristry;
+import org.bensam.touristry.block.entity.AbstractExperienceBlockEntity;
 import org.bensam.touristry.block.entity.TouristBeaconBlockEntity;
 import org.bensam.touristry.config.ClothingOptionsLoader;
 import org.bensam.touristry.config.ModServerConfigManager;
@@ -50,7 +51,6 @@ import org.bensam.touristry.entity.goal.*;
 import org.bensam.touristry.entity.navigation.TouristPathNavigation;
 import org.bensam.touristry.item.CameraModelType;
 import org.bensam.touristry.tourism.TourismManager;
-import org.bensam.touristry.tourism.TouristLocation;
 import org.bensam.touristry.tourism.TouristReview;
 import org.bensam.touristry.tourism.VisitResult;
 import org.bensam.touristry.tourism.experience.ItemPrice;
@@ -346,7 +346,7 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
 
     // Logging helpers
     public static void logActivity(Verbosity verbosityLevel, String message) {
-        Verbosity verbosityConfig = ModServerConfigManager.getConfig().touristEntityConfig().getVerbosityLevel();
+        Verbosity verbosityConfig = ModServerConfigManager.getTouristEntityConfig().getVerbosityLevel();
         String format = "[TouristEntity] {}";
 
         if (verbosityLevel == Verbosity.ERRORS) {
@@ -359,7 +359,7 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
     }
 
     public static void logActivity(Verbosity verbosityLevel, String message, Object... args) {
-        Verbosity verbosityConfig = ModServerConfigManager.getConfig().touristEntityConfig().getVerbosityLevel();
+        Verbosity verbosityConfig = ModServerConfigManager.getTouristEntityConfig().getVerbosityLevel();
         String format = "[TouristEntity] " + message;
 
         if (verbosityLevel == Verbosity.ERRORS) {
@@ -372,7 +372,7 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
     }
 
     public static void logGoalActivity(Verbosity verbosityLevel, Goal goal, String message, Object... args) {
-        Verbosity verbosityConfig = ModServerConfigManager.getConfig().touristEntityConfig().getVerbosityLevel();
+        Verbosity verbosityConfig = ModServerConfigManager.getTouristEntityConfig().getVerbosityLevel();
         String format = "[TouristEntity] [" + goal.getClass().getSimpleName() + "] " + message;
 
         if (verbosityLevel == Verbosity.ERRORS) {
@@ -416,31 +416,51 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
             TouristReview review,
             @Nullable SoundEvent soundEvent
     ) {
-        BlockPos reviewTargetPos = null;
         Component targetName = Component.literal("no specific target");
 
-        if (review.reviewTarget() == TouristLocation.BEACON) {
-            reviewTargetPos = this.getBeaconTarget();
-
-            if (review.applyRatingToTarget()) {
-                TouristBeaconBlockEntity beaconBlockEntity = TourismManager.getBeaconBlockEntity(serverLevel, reviewTargetPos);
+        switch (review.reviewTarget()) {
+            case BEACON -> {
+                TouristBeaconBlockEntity beaconBlockEntity = TourismManager.getBeaconBlockEntity(serverLevel, this.getBeaconTarget());
                 if (beaconBlockEntity != null) {
-                    beaconBlockEntity.rateVisit(review.result(), serverLevel.getDayTime());
+                    targetName = beaconBlockEntity.getDisplayName();
+                    if (review.applyRatingToTarget()) {
+                        beaconBlockEntity.rateVisit(review.result(), serverLevel.getDayTime());
+                    }
                 }
             }
-        } else if (review.reviewTarget() == TouristLocation.EXPERIENCE) {
-            reviewTargetPos = this.getExperienceTarget();
 
-            if (review.applyRatingToTarget()) {
-                TouristExperience experience = TourismManager.getTouristExperienceByPos(reviewTargetPos);
+            case EXPERIENCE -> {
+                TouristExperience experience = TourismManager.getTouristExperienceByPos(this.getExperienceTarget());
                 if (experience != null) {
-                    experience.rateVisit(review.result(), serverLevel.getDayTime());
+                    targetName = experience.getDisplayName();
+                    if (review.applyRatingToTarget()) {
+                        experience.rateVisit(review.result(), serverLevel.getDayTime());
+                    }
                 }
             }
-        }
 
-        if (reviewTargetPos != null) {
-            targetName = TourismManager.getTouristBlockNameOrPos(serverLevel, review.reviewTarget(), reviewTargetPos);
+            case NEAREST -> {
+                TouristBeaconBlockEntity closestBeacon = TourismManager.findClosestBeaconEntity(this.blockPosition());
+                AbstractExperienceBlockEntity closestExperience = TourismManager.findClosestExperience(this.blockPosition());
+
+                if (closestBeacon != null || closestExperience != null) {
+                    double closestBeaconDistanceSq = closestBeacon == null ? Double.MAX_VALUE : closestBeacon.getBlockPos().distSqr(this.blockPosition());
+                    double closestExperienceDistanceSq = closestExperience == null ? Double.MAX_VALUE : closestExperience.getBlockPos().distSqr(this.blockPosition());
+                    if (closestBeaconDistanceSq < closestExperienceDistanceSq && closestBeaconDistanceSq < ModServerConfigManager.getTourismManagerConfig().getMaxDistanceToExperienceSquared()) {
+                        targetName = closestBeacon.getDisplayName();
+                        if (review.applyRatingToTarget()) {
+                            closestBeacon.rateVisit(review.result(), serverLevel.getDayTime());
+                        }
+                    } else if (closestExperienceDistanceSq < ModServerConfigManager.getTourismManagerConfig().getMaxDistanceToExperienceSquared()) {
+                        targetName = closestExperience.getDisplayName();
+                        if (review.applyRatingToTarget()) {
+                            closestExperience.rateVisit(review.result(), serverLevel.getDayTime());
+                        }
+                    }
+                }
+            }
+
+            default -> {}
         }
 
         MutableComponent message = review.prependTouristName() ? this.getDisplayName().copy().append(" ") : Component.empty();
@@ -489,6 +509,9 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
                 visitResult = VisitResult.KILLED_EN_ROUTE;
             } else if (this.isAtTouristLocation()) {
                 experienceMessage.append(Component.literal(" while at"));
+                visitResult = VisitResult.KILLED_ON_PREMISES;
+            } else if (this.isWandering()) {
+                experienceMessage.append(Component.literal(" while wandering"));
                 visitResult = VisitResult.KILLED_ON_PREMISES;
             }
 
@@ -648,6 +671,11 @@ public class TouristEntity extends AbstractVillager implements ContainerUser {
             if (!this.mind.hasReportedHurtOnPremises()) {
                 this.mind.updateMood(VisitResult.HURT_ON_PREMISES);
                 experienceMessage.append(Component.literal(" while at"));
+            }
+        } else if (this.isWandering()) {
+            if (!this.mind.hasReportedHurtOnPremises()) {
+                this.mind.updateMood(VisitResult.HURT_ON_PREMISES);
+                experienceMessage.append(Component.literal(" while wandering"));
             }
         }
 

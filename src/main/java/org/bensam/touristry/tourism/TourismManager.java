@@ -96,7 +96,7 @@ public final class TourismManager {
     }
 
     private static void logActivity(Verbosity verbosityLevel, String message) {
-        Verbosity verbosityConfig = ModServerConfigManager.getConfig().tourismManagerConfig().getVerbosityLevel();
+        Verbosity verbosityConfig = ModServerConfigManager.getTourismManagerConfig().getVerbosityLevel();
         if (verbosityLevel == Verbosity.ERRORS) {
             Touristry.LOGGER.error("[TourismManager] {}", message);
         } else if (verbosityLevel == Verbosity.GAMEPLAY_WARNINGS) {
@@ -107,7 +107,7 @@ public final class TourismManager {
     }
 
     private static void logActivity(Verbosity verbosityLevel, String message, Object... args) {
-        Verbosity verbosityConfig = ModServerConfigManager.getConfig().tourismManagerConfig().getVerbosityLevel();
+        Verbosity verbosityConfig = ModServerConfigManager.getTourismManagerConfig().getVerbosityLevel();
         if (verbosityLevel == Verbosity.ERRORS) {
             Touristry.LOGGER.error("[TourismManager] " + message, args);
         } else if (verbosityLevel == Verbosity.GAMEPLAY_WARNINGS) {
@@ -347,7 +347,7 @@ public final class TourismManager {
         pruneInvalidTouristExperiences(serverLevel);
 
         BlockPos beaconPos = beaconBlockEntity.getBlockPos();
-        double radiusSq = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxDistanceToExperienceSquared();
+        double radiusSq = ModServerConfigManager.getTourismManagerConfig().getMaxDistanceToExperienceSquared();
         return loadedExperiences.values().stream()
                 .filter(exp -> exp.getBlockPos().distSqr(beaconPos) <= radiusSq)
                 .sorted(Comparator.comparingDouble(exp -> exp.getBlockPos().distSqr(beaconPos)))
@@ -361,7 +361,7 @@ public final class TourismManager {
 
         pruneInvalidTouristExperiences(serverLevel);
 
-        double radiusSq = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxDistanceToExperienceSquared();
+        double radiusSq = ModServerConfigManager.getTourismManagerConfig().getMaxDistanceToExperienceSquared();
         Stream<TouristExperience> stream = loadedExperiences.values().stream()
                 .filter(exp -> exp.getBlockPos().distSqr(blockPos) <= radiusSq);
 
@@ -446,7 +446,7 @@ public final class TourismManager {
 
     public static AreaStats getAreaStatsNearBeacon(TouristBeaconBlockEntity beaconBlockEntity) {
         BlockPos beaconPos = beaconBlockEntity.getBlockPos();
-        double radiusSq = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxDistanceToExperienceSquared();
+        double radiusSq = ModServerConfigManager.getTourismManagerConfig().getMaxDistanceToExperienceSquared();
         IntSummaryStatistics concurrentCapacities = new IntSummaryStatistics();
         DoubleSummaryStatistics reputations = new DoubleSummaryStatistics();
 
@@ -648,7 +648,7 @@ public final class TourismManager {
     }
 
     private static int getVisitorCount(ServerLevel serverLevel, TouristBeaconBlockEntity beaconBlockEntity) {
-        int maxVisitors = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxSpawnsPerBeaconPerDay();
+        int maxVisitors = ModServerConfigManager.getTourismManagerConfig().getMaxSpawnsPerBeaconPerDay();
         if (maxVisitors <= 0) {
             return 0;
         }
@@ -694,13 +694,13 @@ public final class TourismManager {
 
         // Calculate fraction of remaining window of possible spawn times, based on comparing the earliest spawn time with the latest spawn time,
         // and taking into account the current time.
-        int latestSpawnTime = Math.max(1, ModServerConfigManager.getConfig().tourismManagerConfig().getLatestSpawnTimeTicks()) % 24000;
+        int latestSpawnTime = Math.max(1, ModServerConfigManager.getTourismManagerConfig().getLatestSpawnTimeTicks()) % 24000;
         if (currentTickTime > latestSpawnTime) {
             logActivity(Verbosity.GAMEPLAY_WARNINGS, "Too late in the day to add spawn times");
             return;
         }
 
-        int earliestSpawnTime = Math.max(0, ModServerConfigManager.getConfig().tourismManagerConfig().getEarliestSpawnTimeTicks()) % 24000;
+        int earliestSpawnTime = Math.max(0, ModServerConfigManager.getTourismManagerConfig().getEarliestSpawnTimeTicks()) % 24000;
         int effectiveStartTime = Math.max(currentTickTime, earliestSpawnTime);
         int remainingWindow = Math.max(0, latestSpawnTime - effectiveStartTime + 1);
         if (remainingWindow == 0) {
@@ -730,7 +730,7 @@ public final class TourismManager {
             // Check if this beacon is too close to others already selected to treat it like a new spawn point.
             boolean tooClose = false;
             BlockPos beaconPos = beaconBlockEntity.getBlockPos();
-            double radiusSq = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxDistanceToExperienceSquared();
+            double radiusSq = ModServerConfigManager.getTourismManagerConfig().getMaxDistanceToExperienceSquared();
             for (TouristBeaconBlockEntity selectedBeacon : selectedBeacons) {
                 if (getHorizontalDistanceSquared(beaconPos, selectedBeacon.getBlockPos()) < radiusSq) {
                     tooClose = true;
@@ -847,7 +847,7 @@ public final class TourismManager {
         // TODO: Move to tourist mind - plan next move
         // Choose whether tourist travels to the closest experience or chooses a random experience.
         if (serverLevel.getRandom().nextDouble() < 0.75) {
-            double radiusSq = ModServerConfigManager.getConfig().tourismManagerConfig().getMaxDistanceToExperienceSquared();
+            double radiusSq = ModServerConfigManager.getTourismManagerConfig().getMaxDistanceToExperienceSquared();
             AbstractExperienceBlockEntity experienceBlockEntity = findClosestExperience(spawnPoint);
             if (experienceBlockEntity != null
                     && experienceBlockEntity.isOpenForBusiness()
@@ -936,8 +936,8 @@ public final class TourismManager {
         }
 
         RandomSource random = serverLevel.getRandom();
-        int minSpawnDistanceToBeacon = Math.max(0, ModServerConfigManager.getConfig().tourismManagerConfig().getMinSpawnDistanceToBeacon());
-        int spawnDistanceRangeDelta = Math.max(0, ModServerConfigManager.getConfig().tourismManagerConfig().getMaxSpawnDistanceToBeacon() - minSpawnDistanceToBeacon);
+        int minSpawnDistanceToBeacon = Math.max(0, ModServerConfigManager.getTourismManagerConfig().getMinSpawnDistanceToBeacon());
+        int spawnDistanceRangeDelta = Math.max(0, ModServerConfigManager.getTourismManagerConfig().getMaxSpawnDistanceToBeacon() - minSpawnDistanceToBeacon);
 
         for (int attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
             double distance = minSpawnDistanceToBeacon + (random.nextDouble() * spawnDistanceRangeDelta);
